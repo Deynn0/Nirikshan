@@ -56,6 +56,10 @@ describe('Nirikshan Design System & Pages', () => {
     // Floating Navbar button
     expect(screen.getByRole('button', { name: /Open workspace/i })).toBeInTheDocument();
 
+    // Hero CTA buttons below header text
+    expect(screen.getByRole('button', { name: /Open the workflow/i })).toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: /^How it works$/i }).length).toBeGreaterThanOrEqual(1);
+
     // 3 Stat Cards
     expect(screen.getByText(/330 teachers/i)).toBeInTheDocument();
     expect(screen.getByText(/7 colleges/i)).toBeInTheDocument();

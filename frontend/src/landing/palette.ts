@@ -107,7 +107,7 @@ export const LANDING_PALETTE = {
     apricotUpper: '#FDC7AB',    // Soft apricot in upper-middle
     rosePinkMiddle: '#F7D6E0',  // Pink/rose in middle
     lilacHorizon: '#ECE3FA',    // Light lilac near horizon & floor
-    gradient: 'linear-gradient(180deg, #FDB695 0%, #FDC7AB 18%, #FDDBCB 32%, #FEEBDF 44%, #F7E4EE 54%, #EFE4FB 68%, #E4D5F8 82%, #CEBCFC 100%)',
+    gradient: 'linear-gradient(180deg, #FDB695 0%, #FDC7AB 18%, #FDDBCB 32%, #FEEBDF 44%, #F7E4EE 48%, #ECE3FA 52%, #E3D8FB 66%, #D9CBFB 82%, #CEBCFC 100%)',
     atmosphericBacklight: 'radial-gradient(circle at 72% 48%, rgba(255, 255, 255, 0.40) 0%, rgba(255, 240, 246, 0.22) 42%, transparent 72%)',
     headlineGlow: 'radial-gradient(ellipse 60% 50% at 25% 45%, rgba(255, 255, 255, 0.85) 0%, rgba(255, 255, 255, 0.45) 45%, transparent 80%)',
   },

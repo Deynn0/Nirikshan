@@ -39,7 +39,7 @@ export const InstitutionPortalLayout: React.FC<InstitutionPortalLayoutProps> = (
   return (
     <div className="min-h-screen bg-[#FBF9F5] dark:bg-slate-950 text-stone-900 dark:text-slate-100 flex flex-col font-sans selection:bg-purple-200 selection:text-purple-900">
       {/* 1. Clean, Wide Dedicated Topbar (No Left Sidebar) */}
-      <header className="sticky top-0 z-30 h-16 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-b border-stone-200 dark:border-slate-800 px-4 sm:px-8 flex items-center justify-between shadow-2xs">
+      <header className="sticky top-0 z-30 h-16 bg-white/80 dark:bg-slate-900/90 backdrop-blur-md border-b border-stone-200/80 dark:border-slate-800 px-4 sm:px-8 flex items-center justify-between shadow-2xs">
         {/* Brand & Portal Label */}
         <div className="flex items-center gap-6">
           <Link to="/portal" className="flex items-center gap-3">
@@ -131,13 +131,13 @@ export const InstitutionPortalLayout: React.FC<InstitutionPortalLayoutProps> = (
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-8 py-8">{children}</main>
 
       {/* 3. Footer */}
-      <footer className="border-t border-stone-200 dark:border-slate-800 bg-white/70 dark:bg-slate-900/40 py-5 px-6 mt-auto">
-        <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-stone-500">
+      <footer className="border-t border-[#DCE6F2] bg-[#F4F7FB] py-5 px-6 mt-auto">
+        <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-600">
           <div className="flex items-center gap-2">
-            <ShieldCheck className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
-            <span>AICTE Approval Process Handbook (APH) 2026–2027 Filing Portal</span>
+            <ShieldCheck className="w-4 h-4 text-emerald-600" />
+            <span className="font-medium text-slate-700">AICTE Approval Process Handbook (APH) 2026–2027 Filing Portal</span>
           </div>
-          <span className="text-stone-400 text-[11px]">
+          <span className="text-slate-500 text-[11px]">
             Strict Air-Gap & Cryptographic Proof Verification Enabled
           </span>
         </div>

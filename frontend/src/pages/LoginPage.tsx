@@ -234,7 +234,7 @@ export function LoginPage() {
         >
           {t("Skip to content")}
         </a>
-        <header className="flex items-center justify-between gap-3">
+        <header className="flex items-center justify-between gap-3 rounded-xl border border-white/85 bg-white/75 backdrop-blur-md px-4 py-2.5 text-slate-700 shadow-2xs">
           <Link to="/" aria-label={t("Nirikshan home")} className="rounded-full">
             <Wordmark size={30} />
           </Link>

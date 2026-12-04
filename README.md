@@ -150,7 +150,7 @@ make dev
    cd frontend
    npm run dev
    ```
-   Officer Scrutiny Console available at: `http://localhost:5173`
+   Officer Scrutiny Console available at: `http://localhost:5174`
 
 #### ⚠️ Troubleshooting: Port Conflicts & `[WinError 10013]` on Windows
 
@@ -182,7 +182,7 @@ If Uvicorn fails with `[WinError 10013] An attempt was made to access a socket i
   2. Update `frontend/vite.config.ts` proxy target:
      ```typescript
      server: {
-       port: 5173,
+       port: 5174,
        proxy: {
          '/api': {
            target: 'http://127.0.0.1:8001',

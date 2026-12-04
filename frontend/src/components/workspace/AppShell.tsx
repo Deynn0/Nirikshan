@@ -102,9 +102,8 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
     <div className="min-h-screen bg-[#FAF8F4] dark:bg-slate-950 text-stone-900 dark:text-slate-100 flex font-sans selection:bg-purple-200 selection:text-purple-900">
       {/* 1. Left Sidebar */}
       <aside
-        className={`fixed inset-y-0 left-0 z-40 bg-white dark:bg-slate-900 border-r border-stone-200 dark:border-slate-800 transition-all duration-300 flex flex-col justify-between ${
-          collapsed ? 'w-20' : 'w-64'
-        }`}
+        className={`fixed inset-y-0 left-0 z-40 bg-white dark:bg-slate-900 border-r border-stone-200 dark:border-slate-800 transition-all duration-300 flex flex-col justify-between ${collapsed ? 'w-20' : 'w-64'
+          }`}
       >
         {/* Top: Brand Logo */}
         <div>
@@ -137,11 +136,10 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
               )}
               <Link
                 to="/dashboard"
-                className={`flex items-center gap-3 px-3 py-2.5 rounded-xl font-medium transition-all ${
-                  isReviewQueue
+                className={`flex items-center gap-3 px-3 py-2.5 rounded-xl font-medium transition-all ${isReviewQueue
                     ? 'bg-purple-50 dark:bg-purple-950/40 text-purple-700 dark:text-purple-300 shadow-xs border border-purple-200 dark:border-purple-800'
                     : 'text-stone-600 dark:text-slate-400 hover:bg-stone-50 dark:hover:bg-slate-800/60 hover:text-stone-900 dark:hover:text-white'
-                }`}
+                  }`}
                 title={collapsed ? 'Review queue' : undefined}
               >
                 <Inbox className="w-4 h-4 shrink-0" />
@@ -159,11 +157,10 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
               <div className="space-y-1">
                 <Link
                   to="/analyse"
-                  className={`flex items-center gap-3 px-3 py-2.5 rounded-xl font-medium transition-all ${
-                    isAnalyse
+                  className={`flex items-center gap-3 px-3 py-2.5 rounded-xl font-medium transition-all ${isAnalyse
                       ? 'bg-purple-50 dark:bg-purple-950/40 text-purple-700 dark:text-purple-300 shadow-xs border border-purple-200 dark:border-purple-800'
                       : 'text-stone-600 dark:text-slate-400 hover:bg-stone-50 dark:hover:bg-slate-800/60 hover:text-stone-900 dark:hover:text-white'
-                  }`}
+                    }`}
                   title={collapsed ? 'Document Forensics & Analysis' : undefined}
                 >
                   <FileSearch className="w-4 h-4 shrink-0" />
@@ -172,11 +169,10 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
 
                 <Link
                   to="/integrity"
-                  className={`flex items-center gap-3 px-3 py-2.5 rounded-xl font-medium transition-all ${
-                    isIntegrity
+                  className={`flex items-center gap-3 px-3 py-2.5 rounded-xl font-medium transition-all ${isIntegrity
                       ? 'bg-purple-50 dark:bg-purple-950/40 text-purple-700 dark:text-purple-300 shadow-xs border border-purple-200 dark:border-purple-800'
                       : 'text-stone-600 dark:text-slate-400 hover:bg-stone-50 dark:hover:bg-slate-800/60 hover:text-stone-900 dark:hover:text-white'
-                  }`}
+                    }`}
                   title={collapsed ? 'Cross-College Integrity Graph' : undefined}
                 >
                   <Network className="w-4 h-4 shrink-0" />
@@ -185,11 +181,10 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
 
                 <Link
                   to="/issuers"
-                  className={`flex items-center gap-3 px-3 py-2.5 rounded-xl font-medium transition-all ${
-                    isIssuerSim
+                  className={`flex items-center gap-3 px-3 py-2.5 rounded-xl font-medium transition-all ${isIssuerSim
                       ? 'bg-purple-50 dark:bg-purple-950/40 text-purple-700 dark:text-purple-300 shadow-xs border border-purple-200 dark:border-purple-800'
                       : 'text-stone-600 dark:text-slate-400 hover:bg-stone-50 dark:hover:bg-slate-800/60 hover:text-stone-900 dark:hover:text-white'
-                  }`}
+                    }`}
                   title={collapsed ? 'Issuer Registry Simulator' : undefined}
                 >
                   <Cpu className="w-4 h-4 shrink-0" />
@@ -208,11 +203,10 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
               <div className="space-y-1">
                 <Link
                   to="/rules"
-                  className={`flex items-center gap-3 px-3 py-2.5 rounded-xl font-medium transition-all ${
-                    isRules
+                  className={`flex items-center gap-3 px-3 py-2.5 rounded-xl font-medium transition-all ${isRules
                       ? 'bg-purple-50 dark:bg-purple-950/40 text-purple-700 dark:text-purple-300 shadow-xs border border-purple-200 dark:border-purple-800'
                       : 'text-stone-600 dark:text-slate-400 hover:bg-stone-50 dark:hover:bg-slate-800/60 hover:text-stone-900 dark:hover:text-white'
-                  }`}
+                    }`}
                   title={collapsed ? 'Regulatory Rules Browser' : undefined}
                 >
                   <BookOpen className="w-4 h-4 shrink-0" />
@@ -224,11 +218,10 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
                   <>
                     <Link
                       to="/audit"
-                      className={`flex items-center gap-3 px-3 py-2.5 rounded-xl font-medium transition-all ${
-                        isAudit
+                      className={`flex items-center gap-3 px-3 py-2.5 rounded-xl font-medium transition-all ${isAudit
                           ? 'bg-purple-50 dark:bg-purple-950/40 text-purple-700 dark:text-purple-300 shadow-xs border border-purple-200 dark:border-purple-800'
                           : 'text-stone-600 dark:text-slate-400 hover:bg-stone-50 dark:hover:bg-slate-800/60 hover:text-stone-900 dark:hover:text-white'
-                      }`}
+                        }`}
                       title={collapsed ? 'Audit Log' : undefined}
                     >
                       <History className="w-4 h-4 shrink-0" />
@@ -237,11 +230,10 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
 
                     <Link
                       to="/platform"
-                      className={`flex items-center gap-3 px-3 py-2.5 rounded-xl font-medium transition-all ${
-                        isPlatform
+                      className={`flex items-center gap-3 px-3 py-2.5 rounded-xl font-medium transition-all ${isPlatform
                           ? 'bg-purple-50 dark:bg-purple-950/40 text-purple-700 dark:text-purple-300 shadow-xs border border-purple-200 dark:border-purple-800'
                           : 'text-stone-600 dark:text-slate-400 hover:bg-stone-50 dark:hover:bg-slate-800/60 hover:text-stone-900 dark:hover:text-white'
-                      }`}
+                        }`}
                       title={collapsed ? 'Platform Settings & Keys' : undefined}
                     >
                       <Server className="w-4 h-4 shrink-0" />
@@ -275,12 +267,11 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
 
       {/* 2. Main Workspace Layout */}
       <div
-        className={`flex-1 flex flex-col min-h-screen transition-all duration-300 ${
-          collapsed ? 'ml-20' : 'ml-64'
-        }`}
+        className={`flex-1 flex flex-col min-h-screen transition-all duration-300 ${collapsed ? 'ml-20' : 'ml-64'
+          }`}
       >
         {/* Top Bar with Breadcrumbs, Ctrl+K Search, Theme Toggle, User Chip */}
-        <header className="sticky top-0 z-30 h-16 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-b border-stone-200 dark:border-slate-800 px-6 flex items-center justify-between gap-4">
+        <header className="sticky top-0 z-30 h-16 bg-white/80 dark:bg-slate-900/90 backdrop-blur-md border-b border-stone-200/80 dark:border-slate-800 px-6 flex items-center justify-between gap-4">
           {/* Breadcrumbs */}
           <div className="flex items-center gap-2 text-xs text-stone-500 overflow-hidden">
             <Link
@@ -376,15 +367,15 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
         </main>
 
         {/* Footer Disclaimer */}
-        <footer className="border-t border-stone-200 dark:border-slate-800 bg-white/60 dark:bg-slate-900/40 py-4 px-6">
-          <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] text-stone-500">
-            <span className="font-mono">
+        <footer className="border-t border-[#DCE6F2] bg-[#F4F7FB] py-4 px-6">
+          <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] text-slate-600">
+            <span className="font-mono text-slate-700">
               AICTE Directorate Scrutiny Console · Node: WRO-MUMBAI-04
             </span>
-            <span className="font-medium text-stone-600 dark:text-slate-400 text-center">
+            <span className="font-medium text-slate-700 text-center">
               Decision support only. Findings are preliminary indicators for review.
             </span>
-            <span>Security Level: E5 Cryptographic Notary</span>
+            <span className="text-slate-600">Security Level: E5 Cryptographic Notary</span>
           </div>
         </footer>
       </div>

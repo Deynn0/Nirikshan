@@ -1,6 +1,6 @@
 import React, { useState, useCallback } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { useSession } from '../auth/session';
+import { homePath, useSession } from '../auth/session';
 import {
   Eye,
   Users,
@@ -25,7 +25,7 @@ export const LandingPage: React.FC = () => {
   }, []);
 
   const goToWorkspace = () => {
-    navigate(isAuthenticated ? '/workspace' : '/login');
+    navigate(isAuthenticated ? homePath(session.data?.user?.role) : '/login');
   };
 
   const scrollToSection = (id: string) => {
@@ -65,9 +65,9 @@ export const LandingPage: React.FC = () => {
         {/* 2. Hands — positioned gracefully on the right half (z-10) */}
         <PramanaHeroHands wristY={wristY} />
 
-        {/* 3. Navbar: Floating clean white translucent pill with subtle warm shadow */}
+        {/* 3. Navbar: Floating translucent white pill with subtle warm shadow */}
         <header className="relative z-50 pt-4 px-4 sm:px-6 w-full flex justify-center">
-          <nav className="w-full max-w-5xl px-6 py-2.5 rounded-full bg-white shadow-[0_4px_24px_rgba(0,0,0,0.08),0_1px_3px_rgba(0,0,0,0.04)] border border-stone-100 flex items-center justify-between gap-4">
+          <nav className="w-full max-w-6xl px-7 py-2.5 rounded-full bg-white/75 backdrop-blur-md shadow-[0_4px_24px_rgba(0,0,0,0.06),0_1px_3px_rgba(0,0,0,0.03)] border border-white/85 flex items-center justify-between gap-4">
             {/* Logo: Nirikshan eye/iris symbol and title */}
             <Link to="/" className="flex items-center gap-2 group">
               <svg
@@ -133,10 +133,10 @@ export const LandingPage: React.FC = () => {
         </header>
 
         {/* 4. Hero Content: Two Columns, 10-11% from left edge on desktop */}
-        <div className="relative z-20 flex-1 flex items-center w-full px-5 sm:px-8 lg:pl-[10.5%] lg:pr-10 py-4">
+        <div className="relative z-40 flex-1 flex items-center w-full px-5 sm:px-8 lg:pl-[10.5%] lg:pr-10 py-4">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-center w-full max-w-[1440px]">
             {/* Left Column: max-w-[540px], bold Inter Tight headline, subtext, and CTA buttons */}
-            <div className="lg:col-span-6 xl:col-span-6 flex flex-col items-start text-left z-20 relative max-w-[540px]">
+            <div className="lg:col-span-6 xl:col-span-6 flex flex-col items-start text-left z-40 relative max-w-[540px]">
               {/* Soft luminous white gradient glow behind the text container */}
               <div
                 className="absolute -top-14 -left-12 w-[540px] h-[460px] rounded-full pointer-events-none"
@@ -171,20 +171,22 @@ export const LandingPage: React.FC = () => {
                 Officials decide; Nirikshan shows the proof.
               </p>
 
-              {/* Call to Action: Primary brand violet & Secondary translucent buttons */}
+              {/* Call to Action: Two buttons below header text matching frontend palette */}
               <div className="mt-6 sm:mt-7 flex flex-wrap items-center gap-3.5">
                 <button
+                  type="button"
                   onClick={goToWorkspace}
                   className="px-5 sm:px-6 py-2.5 sm:py-3 rounded-full bg-[#7B24E7] hover:bg-[#6A1BD6] active:bg-[#5815B6] text-white text-xs sm:text-[13px] font-semibold shadow-[0_4px_18px_rgba(123,36,231,0.35)] hover:shadow-[0_6px_24px_rgba(123,36,231,0.45)] active:scale-[0.98] transition-all flex items-center gap-1.5 group cursor-pointer"
                 >
-                  <span>Open the workspace</span>
+                  <span>Open the workflow</span>
                   <span className="text-sm group-hover:translate-x-0.5 transition-transform">→</span>
                 </button>
                 <button
+                  type="button"
                   onClick={() => scrollToSection('how-it-works')}
-                  className="px-5 sm:px-6 py-2.5 sm:py-3 rounded-full bg-white/55 hover:bg-white/85 active:bg-white text-stone-900 border border-stone-300/80 shadow-xs hover:shadow-sm active:scale-[0.98] text-xs sm:text-[13px] font-semibold transition-all backdrop-blur-xs cursor-pointer"
+                  className="px-5 sm:px-6 py-2.5 sm:py-3 rounded-full bg-white/80 hover:bg-white active:bg-white text-[#1C1622] border border-[#DDD3E8] hover:border-[#7B24E7]/40 shadow-[0_2px_10px_rgba(123,36,231,0.08)] hover:shadow-[0_4px_14px_rgba(123,36,231,0.14)] active:scale-[0.98] text-xs sm:text-[13px] font-semibold transition-all backdrop-blur-sm cursor-pointer"
                 >
-                  See how it works
+                  How it works
                 </button>
               </div>
             </div>
@@ -369,17 +371,17 @@ export const LandingPage: React.FC = () => {
       </section>
 
       {/* Mandatory Footer Disclaimer */}
-      <footer className="border-t border-stone-200 bg-[#FAF8F4] py-6 px-4">
-        <div className="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-stone-500">
+      <footer className="border-t border-[#DCE6F2] bg-[#F4F7FB] py-6 px-4 text-slate-600">
+        <div className="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-600">
           <div className="flex items-center gap-2">
             <span className="w-2 h-2 rounded-full bg-emerald-500" />
-            <span>Nirikshan Statutory Verification Platform · WRO Pune</span>
+            <span className="text-slate-700 font-medium">Nirikshan Statutory Verification Platform · WRO Pune</span>
           </div>
-          <p className="text-center font-medium text-stone-600">
+          <p className="text-center font-medium text-slate-700">
             Decision support only. Findings are preliminary indicators for review.
           </p>
-          <div className="flex items-center gap-4 text-[11px]">
-            <Link to={isAuthenticated ? '/workspace' : '/login'} className="text-[#7B24E7] hover:underline">
+          <div className="flex items-center gap-4 text-[11px] text-slate-600">
+            <Link to={isAuthenticated ? '/workspace' : '/login'} className="text-[#7B24E7] font-semibold hover:underline">
               Enter Workspace
             </Link>
             <span>v2.4.0-audit</span>
