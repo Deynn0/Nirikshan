@@ -46,6 +46,10 @@ export const PramanaHeroHands: React.FC<PramanaHeroHandsProps> = ({ wristY }) =>
   const foldLeft = useRef<[number, number, number]>([0, 0, 0]);
   const foldRight = useRef<[number, number, number]>([0, 0, 0]);
 
+  // 3D foreground emergence animation state (persisted across hover re-renders)
+  const emergeStartRef = useRef<number | null>(null);
+  const emergeDoneRef = useRef(false);
+
   // Trigger manual blink
   const triggerBlink = useCallback(() => {
     const now = performance.now();
@@ -130,6 +134,11 @@ export const PramanaHeroHands: React.FC<PramanaHeroHandsProps> = ({ wristY }) =>
       ctx.clearRect(0, 0, V_WIDTH, V_HEIGHT);
 
       if (prefersReducedMotion) {
+        if (containerRef.current) {
+          containerRef.current.style.transform =
+            'perspective(1000px) translateX(-50%) translateY(-86%) translateZ(55px)';
+          containerRef.current.style.opacity = '1';
+        }
         // Static dignified still frame for reduced motion
         const stillLeft: HandPose = {
           hue: 'rose',
@@ -166,6 +175,36 @@ export const PramanaHeroHands: React.FC<PramanaHeroHandsProps> = ({ wristY }) =>
 
         ctx.restore();
         return;
+      }
+
+      // ── 0. 3D Foreground Emergence from Beneath Tiled Floor ──
+      if (emergeStartRef.current === null) {
+        emergeStartRef.current = now;
+      }
+      const EMERGE_DURATION_MS = 1400;
+      const rawEmerge = emergeDoneRef.current
+        ? 1
+        : Math.min(1, Math.max(0, (now - emergeStartRef.current) / EMERGE_DURATION_MS));
+      if (rawEmerge >= 1) {
+        emergeDoneRef.current = true;
+      }
+
+      // Smooth cubic/quartic ease-out so hands glide up and forward without jumping
+      const easeOut = (x: number) => 1 - Math.pow(1 - x, 3.4);
+      const emergeEased = easeOut(rawEmerge);
+
+      // Subtle per-hand stagger inside the canvas (rose leads slightly, violet follows smoothly)
+      const roseProgress = easeOut(Math.min(1, rawEmerge / 0.92));
+      const violetProgress = easeOut(Math.min(1, Math.max(0, (rawEmerge - 0.06) / 0.94)));
+      const roseEmergeY = (1 - roseProgress) * 32;
+      const violetEmergeY = (1 - violetProgress) * 36;
+
+      if (containerRef.current) {
+        const yPct = 4 + (-86 - 4) * emergeEased; // +4% (beneath front tiles) -> -86% (resting)
+        const zPx = -140 + (55 - -140) * emergeEased; // -140px (recessed) -> +55px (foreground)
+        const rotXDeg = 12 * (1 - emergeEased); // subtle upward tilt as they emerge
+        containerRef.current.style.transform = `perspective(1000px) translateX(-50%) translateY(${yPct.toFixed(2)}%) translateZ(${zPx.toFixed(1)}px) rotateX(${rotXDeg.toFixed(2)}deg)`;
+        containerRef.current.style.opacity = `${Math.min(1, rawEmerge / 0.2).toFixed(3)}`;
       }
 
       // ── 1. Automatic periodic tapping ──
@@ -300,14 +339,14 @@ export const PramanaHeroHands: React.FC<PramanaHeroHandsProps> = ({ wristY }) =>
       // ── 7. Draw Hands onto Canvas ──
       // Hand 1: Rose (Pink) on the left
       ctx.save();
-      ctx.translate(30, 42 + bobLeft);
+      ctx.translate(30, 42 + bobLeft + roseEmergeY);
       ctx.scale(0.84, 0.84);
       drawWholeHand(ctx, poseLeft, CUT + 45);
       ctx.restore();
 
       // Hand 2: Violet (Purple) on the right
       ctx.save();
-      ctx.translate(345, 68 + bobRight);
+      ctx.translate(345, 68 + bobRight + violetEmergeY);
       ctx.scale(0.77, 0.77);
       drawWholeHand(ctx, poseRight, CUT + 45);
       ctx.restore();
@@ -348,12 +387,14 @@ export const PramanaHeroHands: React.FC<PramanaHeroHandsProps> = ({ wristY }) =>
         onPointerMove={handlePointerMove}
         onPointerLeave={handlePointerLeave}
         onPointerDown={handlePointerDown}
-        className="pointer-events-auto cursor-pointer absolute left-1/2 lg:left-[69%] xl:left-[70%] -translate-x-1/2 w-[min(92vw,500px)] lg:w-[min(42vw,580px)] h-auto overflow-visible select-none"
+        className="pointer-events-auto cursor-pointer absolute left-1/2 lg:left-[73%] xl:left-[72.5%] -translate-x-1/2 w-[min(94vw,610px)] lg:w-[min(51vw,710px)] h-auto overflow-visible select-none"
         style={{
           top: wristY !== undefined ? `${wristY}px` : '70%',
-          transform: 'translateX(-50%) translateY(-86%)',
-          filter: 'drop-shadow(0 20px 36px rgba(45, 10, 80, 0.14))',
-          willChange: 'transform',
+          transform: 'perspective(1000px) translateX(-50%) translateY(4%) translateZ(-140px) rotateX(12deg)',
+          transformStyle: 'preserve-3d',
+          opacity: 0,
+          filter: 'drop-shadow(0 24px 42px rgba(45, 10, 80, 0.16))',
+          willChange: 'transform, opacity',
         }}
         title="Interactive Pramana hand verifiers: click or hover to interact"
       >
