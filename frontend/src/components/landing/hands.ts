@@ -21,9 +21,18 @@ const INDEX = {
 };
 const THUMB = {
   ok: [172, 348, 162, 318, 148.5, 288, 112, 288, 75.5, 288, 46, 258.5, 46, 222],
-  open: [172, 348, 154, 336, 136, 322, 118, 306, 100, 290, 84, 272, 70, 250],
+  open: [186, 354, 150, 346, 122, 328, 106, 302, 92, 278, 82, 254, 76, 232],
 };
 const NAIL = { ok: [46, 222], open: [174, 104] };
+
+function lerpHex(a: string, b: string, t: number): string {
+  const pa = parseInt(a.slice(1), 16);
+  const pb = parseInt(b.slice(1), 16);
+  const r = Math.round(lerp((pa >> 16) & 255, (pb >> 16) & 255, t));
+  const g = Math.round(lerp((pa >> 8) & 255, (pb >> 8) & 255, t));
+  const bl = Math.round(lerp(pa & 255, pb & 255, t));
+  return `#${((1 << 24) | (r << 16) | (g << 8) | bl).toString(16).slice(1)}`;
+}
 
 export const HUES: Record<Hue, { base: string; shade: string; tips: [string, string, string]; nail: string }> = {
   violet: { base: "#7428ea", shade: "#5d1fc2", tips: [palette.brand[200], palette.peach, "#ffffff"], nail: "#ffffff" },
@@ -119,7 +128,7 @@ export function fingerTip(j: number, f: number, smile = 0): [number, number] {
 }
 
 // Texture windows in hand units
-export const UPPER_BOX = { x0: -24, y0: 18, x1: 384, y1: 452 };
+export const UPPER_BOX = { x0: -24, y0: 18, x1: 384, y1: 524 };
 export const CUFF_BOX = { x0: 150, y0: 380, x1: 336, y1: 820 };
 
 // Fingers, thumb and palm: everything that leans about the wrist pivot
@@ -134,12 +143,13 @@ export function drawUpper(
   const c = HUES[hue];
   ctx.lineCap = "round";
 
-  // 1. Index finger
+  // 1. Index finger (blends from shaded OK ring to base palm tone when open)
+  const indexCol = lerpHex(c.shade, c.base, Math.min(1, Math.max(0, pose)));
   ctx.save();
   ctx.translate(178, 244);
   ctx.rotate((tapDeg * Math.PI) / 180);
   ctx.translate(-178, -244);
-  traceBezier(ctx, mixNums(INDEX.ok, INDEX.open, pose), c.shade, 42);
+  traceBezier(ctx, mixNums(INDEX.ok, INDEX.open, pose), indexCol, 42);
   ctx.restore();
 
   // 2. Free fingers (middle, ring, little)
@@ -165,15 +175,29 @@ export function drawUpper(
     dot(ctx, tx - ux * F.dot, ty - uy * F.dot, F.r * (1 - 0.25 * Math.max(0, f)), c.tips[j]);
   });
 
-  // 3. Thumb
+  // 3. Thumb + smooth thumb-palm web when opening
   traceBezier(ctx, mixNums(THUMB.ok, THUMB.open, pose), c.base, 42);
+  if (pose > 0.05) {
+    ctx.save();
+    ctx.globalAlpha = Math.min(1, pose * 1.15);
+    ctx.fillStyle = c.base;
+    ctx.beginPath();
+    ctx.moveTo(188, 260);
+    ctx.quadraticCurveTo(152, 294, 134, 326);
+    ctx.lineTo(186, 368);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
 
-  // 4. Palm contour
+  // 4. Palm contour + seamless circular wrist joint centered on PIVOT (243, 456)
   ctx.fillStyle = c.base;
   ctx.beginPath();
   ctx.moveTo(328, 272);
-  ctx.bezierCurveTo(336, 310, 332, 360, 306, 392);
-  ctx.lineTo(180, 392);
+  ctx.bezierCurveTo(336, 310, 330, 362, 306, 396);
+  ctx.lineTo(306, PIVOT.y);
+  ctx.arc(PIVOT.x, PIVOT.y, 63, 0, Math.PI, false);
+  ctx.lineTo(180, 396);
   ctx.bezierCurveTo(170, 365, 168, 340, 172, 320);
   ctx.bezierCurveTo(172, 320, 175, 290, 184, 255);
   ctx.bezierCurveTo(184, 255, 210, 252, 260, 254);
@@ -182,6 +206,7 @@ export function drawUpper(
   ctx.fill();
 
   // Knuckle root blends
+  dot(ctx, 184, 262, 20, indexCol);
   dot(ctx, 222, 262, 21, c.base);
   dot(ctx, 267, 264, 21, c.base);
   dot(ctx, 309, 272, 19.5, c.base);
@@ -196,15 +221,21 @@ export function drawUpper(
     ctx.restore();
   }
 
-  // White nail accent on index pinch tip
-  dot(ctx, lerp(NAIL.ok[0], NAIL.open[0], pose), lerp(NAIL.ok[1], NAIL.open[1], pose), 9.5, c.nail);
+  // Fingertip accent on index tip (white nail in OK, soft tip dot in open palm)
+  const nailCol = lerpHex(c.nail, c.tips[0], Math.min(1, Math.max(0, pose)));
+  dot(ctx, lerp(NAIL.ok[0], NAIL.open[0], pose), lerp(NAIL.ok[1], NAIL.open[1], pose), 9.5, nailCol);
 }
 
-// Wrist and cuff: rooted below the block tops
+// Wrist and cuff: rounded top cap centered at PIVOT so tilting never exposes a seam
 export function drawCuff(ctx: CanvasRenderingContext2D, hue: Hue, bottom = CUFF_BOX.y1) {
   const c = HUES[hue];
   ctx.fillStyle = c.base;
-  ctx.fillRect(180, 385, 126, CUFF_TOP - 385 + 40);
+  ctx.beginPath();
+  ctx.arc(PIVOT.x, PIVOT.y, 63, Math.PI, 0, false);
+  ctx.lineTo(306, CUFF_TOP + 40);
+  ctx.lineTo(180, CUFF_TOP + 40);
+  ctx.closePath();
+  ctx.fill();
   roundRect(ctx, 158, CUFF_TOP, 170, bottom - CUFF_TOP + 40, 30, CUFF.body);
   ctx.save();
   ctx.beginPath();

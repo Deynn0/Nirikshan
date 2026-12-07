@@ -86,6 +86,8 @@ describe("3D Hero Engine & Projection", () => {
     expect(engine.beats.flagged).toBe(true);
     expect(engine.beats.palm).toBe(true);
     expect(engine.hands[1].pose).toBeGreaterThan(0.95);
+    expect(engine.hands[1].folds[0]).toBeLessThan(0.05);
+    expect(engine.hands[1].tilt).toBeCloseTo(9, 0);
     expect(engine.hands[0].eye.open).toBeLessThan(0.5);
 
     // Drive scroll to handsDown + fade (u = 4.24)

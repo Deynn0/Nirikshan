@@ -136,14 +136,14 @@ export function computeLayout(w: number, h: number, cardRatio = 1.12): Layout {
       1.3,
     );
     const minCx = left + copyW + 24 + 370 * s;
-    const maxCx = safeW - 32 - 370 * s;
-    const cx = minCx <= maxCx ? clamp(0.72 * safeW, minCx, maxCx) : (minCx + maxCx) * 0.5;
-    const pair = 214 * s;
     const cw = clamp(0.23 * safeW, 330, 460);
-    const ch = cw * cardRatio;
     const inset = 30;
+    const maxCx = safeW - 28 - Math.max(370 * s, cw / 2 - inset + 265 * s);
+    const cx = minCx <= maxCx ? clamp(0.71 * safeW, minCx, maxCx) : (minCx + maxCx) * 0.5;
+    const pair = 214 * s;
+    const ch = cw * cardRatio;
     const card = { x: cx - cw / 2, y: cardBottom - ch, w: cw, h: ch };
-    const ringY = card.y - 26 * s;
+    const ringY = card.y - 36 * s;
 
     return {
       w: safeW,
@@ -192,7 +192,7 @@ export function computeLayout(w: number, h: number, cardRatio = 1.12): Layout {
   const ch = cw * cardRatio;
   const inset = 46;
   const card = { x: cx - cw / 2, y: cardBottom - ch, w: cw, h: ch };
-  const ringY = card.y - 22 * s;
+  const ringY = card.y - 28 * s;
 
   return {
     w: safeW,
@@ -657,9 +657,9 @@ export class Engine {
       }
       springTo(h.leanSpring, targetLean, dt, 60, 11);
 
-      // Palm wait lift (target = 34) & tilt (target = 9°) on right (violet) hand
+      // Palm wait lift (target = 34) & tilt (target = +9°) on right (violet) hand
       const palmLiftTarget = i === 1 && u >= T.palm ? 34 : 0;
-      const palmTiltTarget = i === 1 && u >= T.palm ? 9 : 0;
+      const palmTiltTarget = i === 1 && u >= T.palm ? 9 - hold.tilt : 0;
       springTo(h.liftSpring, palmLiftTarget, dt, 170, 18);
       springTo(h.palmTiltSpring, palmTiltTarget, dt, 170, 18);
 
@@ -671,16 +671,18 @@ export class Engine {
 
       h.tilt = lerp(hero.tilt, hold.tilt, moveT) + h.leanSpring.x * (1 - moveT) + h.palmTiltSpring.x;
       h.smile = 1 - moveT;
-      h.vis = smoothstep(-420, -20, h.yOff);
+      // Keep the ground hole open until the fingertips sink below G0, then close cleanly
+      h.vis = smoothstep(-480, -320, h.yOff);
 
       // Double-tap angle
       h.tapDeg = h.tapStart >= 0 ? tapAngle(nowMs - h.tapStart) : 0;
 
-      // Finger fold springs (k=260, c=19)
+      // Finger fold springs (k=260, c=19); release grip folds when opening into wait palm or sinking
+      const gripActive = (1 - h.pose) * (1 - handsDownT);
       for (const j of [0, 1, 2] as const) {
         const isHovered = this.hoveredFinger?.hand === i && this.hoveredFinger.finger === j;
         const isTouchActive = nowMs < h.touchUntil[j];
-        const gripFold = moveT * (j === 0 ? 0.36 : j === 1 ? 0.22 : 0.42);
+        const gripFold = moveT * gripActive * (j === 0 ? 0.36 : j === 1 ? 0.22 : 0.42);
         const targetFold = isHovered || isTouchActive ? 0.92 : gripFold;
         springTo(h.foldSprings[j], targetFold, dt, 260, 19);
         h.folds[j] = h.foldSprings[j].x;

@@ -126,11 +126,13 @@ export const HeroStory: React.FC<HeroStoryProps> = ({
       const w = window.innerWidth || 1440;
       const h = stageRef.current?.clientHeight || window.innerHeight || 900;
       let ratio = engine.cardRatio;
-      if (card1Ref.current) {
-        const rect = card1Ref.current.getBoundingClientRect();
-        if (rect.width > 80 && rect.height > 80) {
-          ratio = rect.height / rect.width;
-        }
+      const r1 = card1Ref.current?.getBoundingClientRect();
+      const r2 = card2Ref.current?.getBoundingClientRect();
+      if (r1 && r1.width > 80 && r1.height > 80) {
+        ratio = r1.height / r1.width;
+      }
+      if (r2 && r2.width > 80 && r2.height > 80) {
+        ratio = Math.max(ratio, r2.height / r2.width);
       }
       engine.resize(w, h, ratio);
       setLayout(engine.layout);
@@ -147,9 +149,10 @@ export const HeroStory: React.FC<HeroStoryProps> = ({
     measure();
     window.addEventListener("resize", measure);
     let ro: ResizeObserver | undefined;
-    if (typeof ResizeObserver !== "undefined" && card1Ref.current) {
+    if (typeof ResizeObserver !== "undefined") {
       ro = new ResizeObserver(measure);
-      ro.observe(card1Ref.current);
+      if (card1Ref.current) ro.observe(card1Ref.current);
+      if (card2Ref.current) ro.observe(card2Ref.current);
     }
     return () => {
       window.removeEventListener("resize", measure);

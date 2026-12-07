@@ -352,9 +352,16 @@ function HandRig({ engine, index }: { engine: Engine; index: 0 | 1 }) {
     (eyeMat.uniforms.uPupil.value as THREE.Vector2).set(h.eye.px, h.eye.py);
     eyeMat.uniforms.uOpen.value = clamp01(h.eye.open);
 
-    const alpha = h.yOff < -490 ? 0 : 1;
+    const visible = h.yOff >= -490;
+    const alpha = visible ? 1 : 0;
     cuffMat.uniforms.uAlpha.value = alpha;
     upperMat.uniforms.uAlpha.value = alpha;
+    if (eyeRef.current) {
+      eyeRef.current.visible = visible;
+    }
+    if (rootRef.current) {
+      rootRef.current.visible = h.yOff >= -520;
+    }
   });
 
   const cuffW = CUFF_BOX.x1 - CUFF_BOX.x0;
