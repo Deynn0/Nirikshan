@@ -129,6 +129,34 @@ describe('storyStageFromProgress sequencing', () => {
     expect(reversed.reviewIn).toBe(0);
     expect(reversed.status).toBe('3 of 3 checks hold');
   });
+
+  it('animates both certificates emerging from and returning to the land', () => {
+    expect(storyStageFromProgress(0.05).certIn).toBe(0);
+    expect(storyStageFromProgress(0.28).certIn).toBe(1);
+
+    // Checks Hold certificate sinks into the land before switching to Needs Review
+    const sinkingHold = storyStageFromProgress(0.61);
+    expect(sinkingHold.certIn).toBeGreaterThan(0);
+    expect(sinkingHold.certIn).toBeLessThan(1);
+    expect(sinkingHold.reviewPose).toBeLessThan(0.5);
+
+    const undergroundSwap = storyStageFromProgress(0.65);
+    expect(undergroundSwap.certIn).toBe(0);
+
+    // Needs Review certificate rises from the land
+    const risingReview = storyStageFromProgress(0.69);
+    expect(risingReview.certIn).toBeGreaterThan(0);
+    expect(risingReview.certIn).toBeLessThan(1);
+    expect(risingReview.reviewPose).toBeGreaterThanOrEqual(0.5);
+
+    expect(storyStageFromProgress(0.85).certIn).toBe(1);
+
+    // Needs Review certificate returns to the land at story exit
+    const exitingReview = storyStageFromProgress(0.93);
+    expect(exitingReview.certIn).toBeGreaterThan(0);
+    expect(exitingReview.certIn).toBeLessThan(1);
+    expect(storyStageFromProgress(0.98).certIn).toBe(0);
+  });
 });
 
 describe('FireSafetyCertificate', () => {
@@ -192,6 +220,68 @@ describe('FireSafetyCertificate', () => {
       />,
     );
     expect(screen.queryByTestId('certificate-scan-beam')).not.toBeInTheDocument();
+  });
+
+  it('highlights the corresponding certificate part green at each green tick', () => {
+    const { rerender } = render(
+      <FireSafetyCertificate
+        scan={1}
+        status="0 of 3 checks hold"
+        showStatus={true}
+        signatureVerified={false}
+        checks={[0.5, 0, 0]}
+        reviewMode={false}
+      />,
+    );
+    expect(screen.getByTestId('cert-signature-section')).toHaveAttribute('data-highlight-state', 'active');
+    expect(screen.getByTestId('cert-qr-section')).toHaveAttribute('data-highlight-state', 'idle');
+    expect(screen.getByTestId('cert-dates-section')).toHaveAttribute('data-highlight-state', 'idle');
+    expect(screen.getByTestId('cert-issuer-section')).toHaveAttribute('data-highlight-state', 'idle');
+    expect(screen.getByTestId('cert-number-pill')).toHaveAttribute('data-highlight-state', 'idle');
+
+    rerender(
+      <FireSafetyCertificate
+        scan={1}
+        status="1 of 3 checks hold"
+        showStatus={true}
+        signatureVerified={true}
+        checks={[1, 0.5, 0]}
+        reviewMode={false}
+      />,
+    );
+    expect(screen.getByTestId('cert-signature-section')).toHaveAttribute('data-highlight-state', 'done');
+    expect(screen.getByTestId('cert-qr-section')).toHaveAttribute('data-highlight-state', 'active');
+    expect(screen.getByTestId('cert-dates-section')).toHaveAttribute('data-highlight-state', 'active');
+    expect(screen.getByTestId('cert-issuer-section')).toHaveAttribute('data-highlight-state', 'idle');
+    expect(screen.getByTestId('cert-number-pill')).toHaveAttribute('data-highlight-state', 'idle');
+
+    rerender(
+      <FireSafetyCertificate
+        scan={1}
+        status="2 of 3 checks hold"
+        showStatus={true}
+        signatureVerified={true}
+        checks={[1, 1, 0.5]}
+        reviewMode={false}
+      />,
+    );
+    expect(screen.getByTestId('cert-qr-section')).toHaveAttribute('data-highlight-state', 'done');
+    expect(screen.getByTestId('cert-dates-section')).toHaveAttribute('data-highlight-state', 'done');
+    expect(screen.getByTestId('cert-issuer-section')).toHaveAttribute('data-highlight-state', 'active');
+    expect(screen.getByTestId('cert-number-pill')).toHaveAttribute('data-highlight-state', 'active');
+
+    rerender(
+      <FireSafetyCertificate
+        scan={1}
+        status="3 of 3 checks hold"
+        showStatus={true}
+        signatureVerified={true}
+        checks={[1, 1, 1]}
+        reviewMode={false}
+      />,
+    );
+    expect(screen.getByTestId('cert-issuer-section')).toHaveAttribute('data-highlight-state', 'done');
+    expect(screen.getByTestId('cert-number-pill')).toHaveAttribute('data-highlight-state', 'done');
   });
 });
 
@@ -306,7 +396,7 @@ describe('LandingPage 4-scroll Checks Hold controller', () => {
     Object.defineProperty(storySection, 'offsetHeight', { configurable: true, value: 3000 });
     Object.defineProperty(window, 'innerHeight', { configurable: true, value: 800 });
     storySection.getBoundingClientRect = () =>
-      ({ top: 0, bottom: 3000, left: 0, right: 1200, width: 1200, height: 3000, x: 0, y: 0, toJSON: () => {} }) as DOMRect;
+      ({ top: 0, bottom: 3000, left: 0, right: 1200, width: 1200, height: 3000, x: 0, y: 0, toJSON: () => { } }) as DOMRect;
 
     // Scroll 1 -> Step 1 (Scan complete)
     fireEvent.wheel(window, { deltaY: 100 });
@@ -344,7 +434,7 @@ describe('LandingPage 4-scroll Checks Hold controller', () => {
 });
 
 function viMode() {
-  const box = { current: 'hold' as 'hold' | 'review', set: (_mode: 'hold' | 'review') => {} };
+  const box = { current: 'hold' as 'hold' | 'review', set: (_mode: 'hold' | 'review') => { } };
   box.set = (mode) => {
     box.current = mode;
   };

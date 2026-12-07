@@ -282,8 +282,13 @@ export const VerificationSection: React.FC<VerificationSectionProps> = ({
               return (
                 <li
                   key={item.title}
-                  className="flex items-start gap-3 rounded-xl border bg-white/95 px-3.5 py-3 transition-[border-color,box-shadow,background-color] duration-300 ease-out"
+                  className="flex items-start gap-3 rounded-xl border px-3.5 py-3 transition-[border-color,box-shadow,background-color] duration-300 ease-out"
                   style={{
+                    backgroundColor: isVerifying
+                      ? 'rgba(231, 246, 236, 0.78)'
+                      : isVerified
+                        ? 'rgba(244, 251, 246, 0.96)'
+                        : 'rgba(255, 255, 255, 0.95)',
                     borderColor: isVerifying
                       ? '#9fdcb7'
                       : isVerified

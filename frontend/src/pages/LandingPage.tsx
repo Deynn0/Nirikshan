@@ -196,9 +196,11 @@ export const LandingPage: React.FC = () => {
         postProgressRef.current = targetRatio;
         setPostProgress(targetRatio);
       }
-    } else {
+    } else if (prefersReducedMotion || !inPostZoneRef.current) {
       inPostZoneRef.current = false;
       setInPostZone(false);
+    } else {
+      postTargetProgressRef.current = CHECKS_COMPLETE_PROGRESS;
     }
 
     isProgrammaticScrollRef.current = true;
@@ -232,6 +234,10 @@ export const LandingPage: React.FC = () => {
         if (current !== target) {
           postProgressRef.current = target;
           setPostProgress(target);
+        }
+        if (target <= CHECKS_COMPLETE_PROGRESS + 0.002 && inPostZoneRef.current) {
+          inPostZoneRef.current = false;
+          setInPostZone(false);
         }
         postRafId = 0;
         return;
@@ -368,11 +374,16 @@ export const LandingPage: React.FC = () => {
       if (total <= 0) return;
 
       if (isProgrammaticScrollRef.current) {
-        if (raw > CHECKS_COMPLETE_PROGRESS + 0.005) {
-          postTargetProgressRef.current = raw;
+        if (inPostZoneRef.current) {
+          const clampedRaw = Math.max(CHECKS_COMPLETE_PROGRESS, raw);
+          postTargetProgressRef.current = clampedRaw;
           if (prefersReducedMotion) {
-            postProgressRef.current = raw;
-            setPostProgress(raw);
+            postProgressRef.current = clampedRaw;
+            setPostProgress(clampedRaw);
+            if (clampedRaw <= CHECKS_COMPLETE_PROGRESS + 0.002) {
+              inPostZoneRef.current = false;
+              setInPostZone(false);
+            }
           } else if (!postRafId) {
             lastTime = performance.now();
             postRafId = requestAnimationFrame(tickPost);
@@ -563,6 +574,7 @@ export const LandingPage: React.FC = () => {
             scan={verifyMode === 'review' ? 0 : stage.scan}
             status={stage.status}
             signatureVerified={verifyMode === 'hold' && stage.signatureVerified}
+            checks={verifyMode === 'hold' ? stage.checks : undefined}
             reviewMode={verifyMode === 'review'}
             reviewHighlight={stage.reviewHighlight}
           />

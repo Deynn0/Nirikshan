@@ -20,6 +20,7 @@ interface PramanaHeroHandsProps {
   scan?: number;
   status?: string;
   signatureVerified?: boolean;
+  checks?: [number, number, number];
   reviewMode?: boolean;
   /** 0..1 emphasis on the changed Valid Up To field when Needs Review is active. */
   reviewHighlight?: number;
@@ -32,6 +33,7 @@ export const PramanaHeroHands: React.FC<PramanaHeroHandsProps> = ({
   scan = 0,
   status = '',
   signatureVerified = false,
+  checks,
   reviewMode = false,
   reviewHighlight = 0,
 }) => {
@@ -393,24 +395,47 @@ export const PramanaHeroHands: React.FC<PramanaHeroHandsProps> = ({
         } as React.CSSProperties}
         title="Interactive Pramana hand verifiers: click or hover to interact"
       >
+        {/* Subtle land emergence slot / ground shadow where certificate rises from & returns to the land */}
         <div
-          className="pointer-events-none absolute left-1/2 z-[1] w-[min(48%,280px)]"
+          className="pointer-events-none absolute left-1/2 top-[91%] lg:top-[86%] z-[1] h-3 w-[min(46%,265px)] -translate-x-1/2 -translate-y-1/2 rounded-full transition-opacity duration-200"
           style={{
-            top: '45%',
-            opacity: certIn,
-            transform: `translate(-50%, -42%) scale(${0.94 + certIn * 0.06})`,
-            transition: 'opacity 180ms cubic-bezier(0.22, 1, 0.36, 1)',
+            opacity: certIn > 0.02 ? 0.35 + Math.sin(certIn * Math.PI) * 0.55 : 0,
+            transform: `translate(-50%, -50%) scaleX(${0.62 + certIn * 0.38})`,
+            background: reviewMode
+              ? 'radial-gradient(ellipse at center, rgba(180, 35, 42, 0.28) 0%, rgba(116, 40, 234, 0.14) 55%, transparent 80%)'
+              : 'radial-gradient(ellipse at center, rgba(71, 25, 143, 0.28) 0%, rgba(116, 40, 234, 0.14) 55%, transparent 80%)',
+            filter: 'blur(3px)',
           }}
-          aria-hidden={certIn < 0.08}
+          aria-hidden="true"
+        />
+
+        {/* Land-clipped portal so both certificates rise from the voxel land and sink back into the land */}
+        <div
+          className="pointer-events-none absolute inset-0 z-[1] [--land-bottom:7%] lg:[--land-bottom:13.5%]"
+          style={{
+            clipPath: 'inset(-35% -20% var(--land-bottom) -20%)',
+          }}
         >
-          <FireSafetyCertificate
-            scan={scan}
-            status={status}
-            showStatus={certIn > 0.35}
-            signatureVerified={signatureVerified}
-            reviewMode={reviewMode}
-            reviewHighlight={reviewHighlight}
-          />
+          <div
+            data-testid="certificate-land-wrapper"
+            className="pointer-events-none absolute left-1/2 top-[49%] sm:top-[51%] lg:top-[54%] w-[min(48%,280px)]"
+            style={{
+              opacity: certIn <= 0.01 ? 0 : Math.min(1, certIn * 3.5),
+              transform: `translate(-50%, calc(-42% + ${(1 - certIn) * 128}%)) scale(${0.94 + certIn * 0.06})`,
+              transition: 'opacity 140ms cubic-bezier(0.22, 1, 0.36, 1)',
+            }}
+            aria-hidden={certIn < 0.08}
+          >
+            <FireSafetyCertificate
+              scan={scan}
+              status={status}
+              showStatus={certIn > 0.35}
+              signatureVerified={signatureVerified}
+              checks={checks}
+              reviewMode={reviewMode}
+              reviewHighlight={reviewHighlight}
+            />
+          </div>
         </div>
         <canvas
           ref={canvasRef}

@@ -249,13 +249,22 @@ export function storyStageFromProgress(progress: number): VerificationStage {
   const base = stageFromProgress(checksProgress);
   const checksComplete = base.heldCount === 3;
 
-  const holdOut = checksComplete ? segment(p, 0.58, 0.66) : 0;
-  const reviewIn = checksComplete ? segment(p, 0.62, 0.71) : 0;
+  const holdOut = checksComplete ? segment(p, 0.58, 0.645) : 0;
+  const reviewIn = checksComplete ? segment(p, 0.655, 0.72) : 0;
   const reviewPose = checksComplete ? segment(p, 0.59, 0.71) : 0;
-  const reviewHighlight = checksComplete ? segment(p, 0.7, 0.8) : 0;
+  const reviewHighlight = checksComplete ? segment(p, 0.72, 0.8) : 0;
+  const exitCertOut = checksComplete ? segment(p, 0.89, 0.97) : 0;
+
+  // Both certificates enter from the land and return into the land between stages and on exit.
+  const certIn = checksComplete
+    ? reviewPose < 0.5
+      ? 1 - holdOut
+      : reviewIn * (1 - exitCertOut)
+    : base.certIn;
 
   return {
     ...base,
+    certIn,
     holdOut,
     reviewIn,
     reviewPose,
