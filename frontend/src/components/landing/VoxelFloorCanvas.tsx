@@ -1,15 +1,13 @@
 import React, { useEffect, useRef } from 'react';
-import { LANDING_PALETTE } from '../../landing/palette';
 
-// ── Palette references from LANDING_PALETTE ──
 const U = 0.25;
 const ZN = 2;
-const HAZE = LANDING_PALETTE.floor.hazeRgb;
-const TOP_PURPLE = LANDING_PALETTE.floor.topLavender;
-const TOP_PURPLE_BRIGHT = LANDING_PALETTE.floor.topLavenderBright;
-const TOP_PURPLE_MUTED = LANDING_PALETTE.floor.topLavenderMuted;
-const FRONT_PURPLE = LANDING_PALETTE.floor.frontDepth;
-const SIDE_PURPLE = LANDING_PALETTE.floor.sideDepth;
+const HAZE: [number, number, number] = [236, 227, 250];
+const TOP_PURPLE: [number, number, number] = [206, 186, 250];
+const TOP_PURPLE_BRIGHT: [number, number, number] = [222, 206, 255];
+const TOP_PURPLE_MUTED: [number, number, number] = [194, 172, 244];
+const FRONT_PURPLE: [number, number, number] = [130, 96, 218];
+const SIDE_PURPLE: [number, number, number] = [150, 118, 228];
 
 function hash(a: number, b: number): number {
   let h = Math.imul(a, 374761393) + Math.imul(b, 668265263);

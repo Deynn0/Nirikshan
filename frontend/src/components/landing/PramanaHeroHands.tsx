@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState, useCallback } from 'react';
+import React, { useEffect, useRef, useCallback } from 'react';
 import {
   drawWholeHand,
   tapAngle,
@@ -6,6 +6,7 @@ import {
   type Folds,
   CUT,
 } from './hand';
+import { FireSafetyCertificate } from './FireSafetyCertificate';
 
 interface PramanaHeroHandsProps {
   /**
@@ -13,14 +14,34 @@ interface PramanaHeroHandsProps {
    * Passed from VoxelFloorCanvas so the hands are pinned precisely to the floor horizon.
    */
   wristY?: number;
+  /** 0 = smile pose, 1 = certificate-holding pose. Same hands, interpolated. */
+  gesture?: number;
+  certIn?: number;
+  scan?: number;
+  status?: string;
+  signatureVerified?: boolean;
+  reviewMode?: boolean;
+  /** 0..1 emphasis on the changed Valid Up To field when Needs Review is active. */
+  reviewHighlight?: number;
 }
 
-export const PramanaHeroHands: React.FC<PramanaHeroHandsProps> = ({ wristY }) => {
+export const PramanaHeroHands: React.FC<PramanaHeroHandsProps> = ({
+  wristY,
+  gesture = 0,
+  certIn = 0,
+  scan = 0,
+  status = '',
+  signatureVerified = false,
+  reviewMode = false,
+  reviewHighlight = 0,
+}) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
+  const gestureRef = useRef(gesture);
+  gestureRef.current = gesture;
 
-  // Interaction states
-  const [hoveredHand, setHoveredHand] = useState<'left' | 'right' | null>(null);
+  // Interaction states (ref-backed so hover never restarts the animation loop)
+  const hoveredHandRef = useRef<'left' | 'right' | null>(null);
 
   // Animation and state refs (kept out of React state for silky 60fps loop)
   const animFrameRef = useRef<number>(0);
@@ -45,10 +66,6 @@ export const PramanaHeroHands: React.FC<PramanaHeroHandsProps> = ({ wristY }) =>
   // Finger fold animation targets (for hover)
   const foldLeft = useRef<[number, number, number]>([0, 0, 0]);
   const foldRight = useRef<[number, number, number]>([0, 0, 0]);
-
-  // 3D foreground emergence animation state (persisted across hover re-renders)
-  const emergeStartRef = useRef<number | null>(null);
-  const emergeDoneRef = useRef(false);
 
   // Trigger manual blink
   const triggerBlink = useCallback(() => {
@@ -133,78 +150,53 @@ export const PramanaHeroHands: React.FC<PramanaHeroHandsProps> = ({ wristY }) =>
       ctx.scale(displayW / V_WIDTH, displayH / V_HEIGHT);
       ctx.clearRect(0, 0, V_WIDTH, V_HEIGHT);
 
+      const g = gestureRef.current;
+      const smileAmt = prefersReducedMotion ? 1 - g : (1 - g) * (0.92 + 0.08 * Math.sin(t * 0.7));
+      const grip = g;
+
+      if (containerRef.current) {
+        containerRef.current.style.transform =
+          'perspective(1000px) translateX(-50%) translateY(-86%) translateZ(55px)';
+        containerRef.current.style.opacity = '1';
+      }
+
       if (prefersReducedMotion) {
-        if (containerRef.current) {
-          containerRef.current.style.transform =
-            'perspective(1000px) translateX(-50%) translateY(-86%) translateZ(55px)';
-          containerRef.current.style.opacity = '1';
-        }
-        // Static dignified still frame for reduced motion
         const stillLeft: HandPose = {
           hue: 'rose',
           mirror: true,
           pose: 0,
           tapDeg: 0,
-          folds: [0, 0, 0],
-          tilt: 0,
-          eye: { px: 0, py: 0, open: 1 },
+          folds: [0.48 * grip, 0.28 * grip, 0.55 * grip],
+          smile: 1 - g,
+          tilt: -6 * g,
+          eye: { px: 2 * g, py: 0, open: 1 },
         };
         const stillRight: HandPose = {
           hue: 'violet',
           mirror: false,
           pose: 0,
           tapDeg: 0,
-          folds: [0, 0, 0],
-          tilt: 0,
-          eye: { px: 0, py: 0, open: 1 },
+          folds: [0.48 * grip, 0.28 * grip, 0.55 * grip],
+          smile: 1 - g,
+          tilt: -9 * g,
+          eye: { px: -2 * g, py: 0, open: 1 },
         };
 
-        // Draw left hand (Rose)
         ctx.save();
-        ctx.translate(30, 42);
+        ctx.translate(30 - (1 - g) * 16 + g * 2, 42);
         ctx.scale(0.84, 0.84);
         drawWholeHand(ctx, stillLeft, CUT + 45);
         ctx.restore();
 
-        // Draw right hand (Violet)
         ctx.save();
-        ctx.translate(345, 68);
+        ctx.translate(345 + (1 - g) * 16 - g * 4, 68);
         ctx.scale(0.77, 0.77);
         drawWholeHand(ctx, stillRight, CUT + 45);
         ctx.restore();
 
         ctx.restore();
+        animFrameRef.current = requestAnimationFrame(render);
         return;
-      }
-
-      // ── 0. 3D Foreground Emergence from Beneath Tiled Floor ──
-      if (emergeStartRef.current === null) {
-        emergeStartRef.current = now;
-      }
-      const EMERGE_DURATION_MS = 1400;
-      const rawEmerge = emergeDoneRef.current
-        ? 1
-        : Math.min(1, Math.max(0, (now - emergeStartRef.current) / EMERGE_DURATION_MS));
-      if (rawEmerge >= 1) {
-        emergeDoneRef.current = true;
-      }
-
-      // Smooth cubic/quartic ease-out so hands glide up and forward without jumping
-      const easeOut = (x: number) => 1 - Math.pow(1 - x, 3.4);
-      const emergeEased = easeOut(rawEmerge);
-
-      // Subtle per-hand stagger inside the canvas (rose leads slightly, violet follows smoothly)
-      const roseProgress = easeOut(Math.min(1, rawEmerge / 0.92));
-      const violetProgress = easeOut(Math.min(1, Math.max(0, (rawEmerge - 0.06) / 0.94)));
-      const roseEmergeY = (1 - roseProgress) * 32;
-      const violetEmergeY = (1 - violetProgress) * 36;
-
-      if (containerRef.current) {
-        const yPct = 4 + (-86 - 4) * emergeEased; // +4% (beneath front tiles) -> -86% (resting)
-        const zPx = -140 + (55 - -140) * emergeEased; // -140px (recessed) -> +55px (foreground)
-        const rotXDeg = 12 * (1 - emergeEased); // subtle upward tilt as they emerge
-        containerRef.current.style.transform = `perspective(1000px) translateX(-50%) translateY(${yPct.toFixed(2)}%) translateZ(${zPx.toFixed(1)}px) rotateX(${rotXDeg.toFixed(2)}deg)`;
-        containerRef.current.style.opacity = `${Math.min(1, rawEmerge / 0.2).toFixed(3)}`;
       }
 
       // ── 1. Automatic periodic tapping ──
@@ -289,11 +281,13 @@ export const PramanaHeroHands: React.FC<PramanaHeroHandsProps> = ({ wristY }) =>
       gazeRight.current.px += (targetRightPx - gazeRight.current.px) * gazeLerp;
       gazeRight.current.py += (targetRightPy - gazeRight.current.py) * gazeLerp;
 
-      // ── 4. Interactive Finger Folds (Hover Curl) ──
+      // ── 4. Interactive Finger Folds (Hover Curl) plus scroll grip ──
+      const gripFold: [number, number, number] = [0.48 * grip, 0.28 * grip, 0.55 * grip];
+      const hovered = hoveredHandRef.current;
       const targetFoldLeft: [number, number, number] =
-        hoveredHand === 'left' ? [0.45, 0.65, 0.5] : [0, 0, 0];
+        hovered === 'left' ? [0.45, 0.65, 0.5] : gripFold;
       const targetFoldRight: [number, number, number] =
-        hoveredHand === 'right' ? [0.45, 0.65, 0.5] : [0, 0, 0];
+        hovered === 'right' ? [0.45, 0.65, 0.5] : gripFold;
 
       const foldLerp = 1 - Math.exp(-8 * dt);
       for (let k = 0; k < 3; k++) {
@@ -301,22 +295,24 @@ export const PramanaHeroHands: React.FC<PramanaHeroHandsProps> = ({ wristY }) =>
         foldRight.current[k] += (targetFoldRight[k] - foldRight.current[k]) * foldLerp;
       }
 
-      // ── 5. Idle Bobbing & Tilting ──
-      const bobLeft = Math.sin(t * 1.5) * 4.5;
-      const bobRight = Math.sin(t * 1.5 + 1.2) * 4.0;
-      const tiltLeft = Math.sin(t * 1.2) * 2.2 + gazeLeft.current.px * 0.15;
-      const tiltRight = Math.sin(t * 1.2 + 0.9) * -2.4 + gazeRight.current.px * 0.15;
+      // ── 5. Idle Bobbing & Tilting (steadies as hands hold the certificate still) ──
+      const holdStill = 1 - g * 0.65;
+      const bobLeft = Math.sin(t * 1.05) * 3.2 * holdStill;
+      const bobRight = Math.sin(t * 1.05 + 1.2) * 2.8 * holdStill;
+      const tiltLeft = Math.sin(t * 0.85) * 1.6 * holdStill + gazeLeft.current.px * 0.15 - g * 6;
+      const tiltRight = Math.sin(t * 0.85 + 0.9) * -1.8 * holdStill + gazeRight.current.px * 0.15 - g * 9;
 
       // ── 6. Assemble Hand Poses ──
       const poseLeft: HandPose = {
         hue: 'rose',
         mirror: true, // OK ring faces toward the purple hand
         pose: 0,
-        tapDeg: tapDegLeft,
+        tapDeg: tapDegLeft * (1 - g),
         folds: foldLeft.current as Folds,
+        smile: smileAmt,
         tilt: tiltLeft,
         eye: {
-          px: gazeLeft.current.px,
+          px: gazeLeft.current.px + g * 3,
           py: gazeLeft.current.py,
           open: eyeOpenLeft,
         },
@@ -326,27 +322,30 @@ export const PramanaHeroHands: React.FC<PramanaHeroHandsProps> = ({ wristY }) =>
         hue: 'violet',
         mirror: false, // OK ring faces toward the pink hand
         pose: 0,
-        tapDeg: tapDegRight,
+        tapDeg: tapDegRight * (1 - g),
         folds: foldRight.current as Folds,
+        smile: smileAmt,
         tilt: tiltRight,
         eye: {
-          px: gazeRight.current.px,
+          px: gazeRight.current.px - g * 3,
           py: gazeRight.current.py,
           open: eyeOpenRight,
         },
       };
 
       // ── 7. Draw Hands onto Canvas ──
-      // Hand 1: Rose (Pink) on the left
+      // Smile sits slightly wider; the hold pose frames the certificate edges so both eyes remain visible.
+      const leftX = 30 - (1 - g) * 16 + g * 2;
+      const rightX = 345 + (1 - g) * 16 - g * 4;
+
       ctx.save();
-      ctx.translate(30, 42 + bobLeft + roseEmergeY);
+      ctx.translate(leftX, 42 + bobLeft + g * 8);
       ctx.scale(0.84, 0.84);
       drawWholeHand(ctx, poseLeft, CUT + 45);
       ctx.restore();
 
-      // Hand 2: Violet (Purple) on the right
       ctx.save();
-      ctx.translate(345, 68 + bobRight + violetEmergeY);
+      ctx.translate(rightX, 68 + bobRight + g * 4);
       ctx.scale(0.77, 0.77);
       drawWholeHand(ctx, poseRight, CUT + 45);
       ctx.restore();
@@ -362,22 +361,18 @@ export const PramanaHeroHands: React.FC<PramanaHeroHandsProps> = ({ wristY }) =>
       window.removeEventListener('pointermove', handleWindowPointerMove);
       document.removeEventListener('pointerleave', handleWindowPointerLeave);
     };
-  }, [hoveredHand]);
+  }, []);
 
   // Handle pointer hover on hands
   const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
     const rect = canvasRef.current?.getBoundingClientRect();
     if (!rect) return;
     const x = e.clientX - rect.left;
-    if (x < rect.width * 0.48) {
-      setHoveredHand('left');
-    } else {
-      setHoveredHand('right');
-    }
+    hoveredHandRef.current = x < rect.width * 0.48 ? 'left' : 'right';
   };
 
   const handlePointerLeave = () => {
-    setHoveredHand(null);
+    hoveredHandRef.current = null;
   };
 
   return (
@@ -387,17 +382,36 @@ export const PramanaHeroHands: React.FC<PramanaHeroHandsProps> = ({ wristY }) =>
         onPointerMove={handlePointerMove}
         onPointerLeave={handlePointerLeave}
         onPointerDown={handlePointerDown}
-        className="pointer-events-auto cursor-pointer absolute left-1/2 lg:left-[73%] xl:left-[72.5%] -translate-x-1/2 w-[min(94vw,610px)] lg:w-[min(51vw,710px)] h-auto overflow-visible select-none"
+        className="pointer-events-auto cursor-pointer absolute left-1/2 lg:left-[73%] xl:left-[72.5%] top-[88%] lg:top-[var(--wrist-y)] -translate-x-1/2 w-[min(90vw,400px)] sm:w-[min(78vw,500px)] lg:w-[min(51vw,710px)] h-auto overflow-visible select-none"
         style={{
-          top: wristY !== undefined ? `${wristY}px` : '70%',
-          transform: 'perspective(1000px) translateX(-50%) translateY(4%) translateZ(-140px) rotateX(12deg)',
+          '--wrist-y': wristY !== undefined ? `${wristY}px` : '70%',
+          transform: 'perspective(1000px) translateX(-50%) translateY(-86%) translateZ(55px)',
           transformStyle: 'preserve-3d',
-          opacity: 0,
+          opacity: 1,
           filter: 'drop-shadow(0 24px 42px rgba(45, 10, 80, 0.16))',
           willChange: 'transform, opacity',
-        }}
+        } as React.CSSProperties}
         title="Interactive Pramana hand verifiers: click or hover to interact"
       >
+        <div
+          className="pointer-events-none absolute left-1/2 z-[1] w-[min(48%,280px)]"
+          style={{
+            top: '45%',
+            opacity: certIn,
+            transform: `translate(-50%, -42%) scale(${0.94 + certIn * 0.06})`,
+            transition: 'opacity 180ms cubic-bezier(0.22, 1, 0.36, 1)',
+          }}
+          aria-hidden={certIn < 0.08}
+        >
+          <FireSafetyCertificate
+            scan={scan}
+            status={status}
+            showStatus={certIn > 0.35}
+            signatureVerified={signatureVerified}
+            reviewMode={reviewMode}
+            reviewHighlight={reviewHighlight}
+          />
+        </div>
         <canvas
           ref={canvasRef}
           className="w-full h-auto block overflow-visible"

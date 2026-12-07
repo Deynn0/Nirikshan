@@ -24,8 +24,8 @@ const THUMB = {
 const NAIL = { ok: [46, 222], open: [174, 104] };
 
 export const HUES: Record<Hue, { base: string; shade: string; tips: [string, string, string]; nail: string }> = {
-  violet: { base: palette.brand[500], shade: palette.brand[600], tips: [palette.brand[200], palette.peach, "#ffffff"], nail: "#ffffff" },
-  rose: { base: "#e88fb8", shade: "#d4729f", tips: [palette.lilac, palette.peach, "#ffffff"], nail: "#ffffff" },
+  violet: { base: "#7428ea", shade: "#5d1fc2", tips: [palette.brand[200], palette.peach, "#ffffff"], nail: "#ffffff" },
+  rose: { base: "#d97398", shade: "#c45b84", tips: [palette.lilac, palette.peach, "#ffffff"], nail: "#ffffff" },
 };
 export const CUFF = { body: "#ffffff", band: palette.brand[100], dots: palette.brand[400] };
 export const EYE_INK = palette.ink;
@@ -69,11 +69,16 @@ export const FREE_FINGERS = [
 ] as const;
 export type Folds = [number, number, number];
 
-// Tip of a free finger folded by f: the finger shortens toward the palm as it curls
-export function fingerTip(j: number, f: number): [number, number] {
+// Tip of a free finger folded by f. `smile` adds a subtle natural rest lean without distorting finger proportions.
+export function fingerTip(j: number, f: number, smile = 0): [number, number] {
   const F = FREE_FINGERS[j];
   const k = 1 - 0.46 * Math.max(-0.15, Math.min(1.1, f));
-  return [F.b[0] + (F.t[0] - F.b[0]) * k, F.b[1] + (F.t[1] - F.b[1]) * k];
+  const leanX = -6 * smile;
+  const leanY = j * 3 * smile;
+  return [
+    F.b[0] + (F.t[0] - F.b[0]) * k + leanX,
+    F.b[1] + (F.t[1] - F.b[1]) * k + leanY,
+  ];
 }
 
 // Texture windows in hand units
@@ -81,7 +86,7 @@ export const UPPER_BOX = { x0: -24, y0: 18, x1: 384, y1: 452 };
 export const CUFF_BOX = { x0: 150, y0: 380, x1: 336, y1: 820 };
 
 // Fingers, thumb and palm: everything that leans about the wrist pivot
-export function drawUpper(ctx: CanvasRenderingContext2D, hue: Hue, pose: number, tapDeg: number, folds: Folds = [0, 0, 0]) {
+export function drawUpper(ctx: CanvasRenderingContext2D, hue: Hue, pose: number, tapDeg: number, folds: Folds = [0, 0, 0], smile = 0) {
   const c = HUES[hue];
   ctx.lineCap = "round";
 
@@ -93,21 +98,19 @@ export function drawUpper(ctx: CanvasRenderingContext2D, hue: Hue, pose: number,
   stroke(ctx, bezier(mixNums(INDEX.ok, INDEX.open, pose)), c.shade, 42);
   ctx.restore();
 
-  const line = (x0: number, y0: number, x1: number, y1: number, w: number) => {
-    const p = new Path2D();
-    p.moveTo(x0, y0);
-    p.lineTo(x1, y1);
-    stroke(ctx, p, c.base, w);
-  };
-
-  // 2. Free fingers (middle, ring, pinky)
+  // 2. Free fingers (middle, ring, pinky). Natural straight-to-curled posture.
   FREE_FINGERS.forEach((F, j) => {
     const f = folds[j];
-    const [tx, ty] = fingerTip(j, f);
-    line(F.b[0], F.b[1], tx, ty, F.w);
-    const len = Math.hypot(F.t[0] - F.b[0], F.t[1] - F.b[1]);
-    const ux = (F.t[0] - F.b[0]) / len;
-    const uy = (F.t[1] - F.b[1]) / len;
+    const [tx, ty] = fingerTip(j, f, smile);
+    const mx = (F.b[0] + tx) / 2 - 4 * smile;
+    const my = (F.b[1] + ty) / 2;
+    const finger = new Path2D();
+    finger.moveTo(F.b[0], F.b[1]);
+    finger.quadraticCurveTo(mx, my, tx, ty);
+    stroke(ctx, finger, c.base, F.w);
+    const len = Math.hypot(tx - F.b[0], ty - F.b[1]) || 1;
+    const ux = (tx - F.b[0]) / len;
+    const uy = (ty - F.b[1]) / len;
     // curled top knuckle tone
     if (f > 0.02) {
       const p = new Path2D();
@@ -206,6 +209,8 @@ export type HandPose = {
   pose: number; // 0 OK sign, 1 open "wait" palm
   tapDeg?: number;
   folds?: Folds;
+  /** 0 = certificate grip, 1 = smile-like bow of the free fingers */
+  smile?: number;
   tilt?: number; // degrees, screen space, about the wrist pivot
   eye?: { px: number; py: number; open: number };
 };
@@ -236,7 +241,7 @@ export function drawWholeHand(ctx: CanvasRenderingContext2D, h: HandPose, clipY 
     ctx.translate(360, 0);
     ctx.scale(-1, 1);
   }
-  drawUpper(ctx, h.hue, h.pose, h.tapDeg ?? 0, h.folds);
+  drawUpper(ctx, h.hue, h.pose, h.tapDeg ?? 0, h.folds, h.smile ?? 0);
   ctx.restore();
   const ex = lerp(RING.x, PALM_EYE.x, h.pose);
   const ey = lerp(RING.y, PALM_EYE.y, h.pose);

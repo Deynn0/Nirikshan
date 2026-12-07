@@ -121,13 +121,22 @@ html.dark .surface-card {
   transform: scaleY(0.6);
 }
 
+@keyframes nirikshan-cert-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-6px); }
+}
+.lp .cert-float {
+  animation: nirikshan-cert-float 5.5s ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .lp .finger {
     transition: none !important;
     transform: none !important;
   }
   .lp .animate-bounce-subtle,
-  .lp .animate-bounce-delayed {
+  .lp .animate-bounce-delayed,
+  .lp .cert-float {
     animation: none !important;
   }
 }
