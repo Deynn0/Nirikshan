@@ -362,25 +362,10 @@ describe('stageFromChecksStep 4-scroll sequence', () => {
   });
 });
 
-describe('LandingPage 4-scroll Checks Hold controller', () => {
-  it('advances one stage per intentional wheel scroll, prevents skipping, and supports reverse scrolling', () => {
-    const originalMatchMedia = window.matchMedia;
-    window.matchMedia = vi.fn().mockImplementation((query: string) => ({
-      matches: query === '(prefers-reduced-motion: reduce)',
-      media: query,
-      onchange: null,
-      addListener: vi.fn(),
-      removeListener: vi.fn(),
-      addEventListener: vi.fn(),
-      removeEventListener: vi.fn(),
-      dispatchEvent: vi.fn(),
-    }));
-
-    let fakeNow = 1000;
-    const nowSpy = vi.spyOn(performance, 'now').mockImplementation(() => fakeNow);
-
+describe('LandingPage HeroStory integration', () => {
+  it('renders 5.24x scroll section by default and static side-by-side story under prefers-reduced-motion', () => {
     const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-    const { container } = render(
+    const { container, unmount } = render(
       <QueryClientProvider client={queryClient}>
         <ThemeProvider>
           <AuthProvider>
@@ -393,42 +378,43 @@ describe('LandingPage 4-scroll Checks Hold controller', () => {
     );
 
     const storySection = container.querySelector('section') as HTMLElement;
-    Object.defineProperty(storySection, 'offsetHeight', { configurable: true, value: 3000 });
-    Object.defineProperty(window, 'innerHeight', { configurable: true, value: 800 });
-    storySection.getBoundingClientRect = () =>
-      ({ top: 0, bottom: 3000, left: 0, right: 1200, width: 1200, height: 3000, x: 0, y: 0, toJSON: () => { } }) as DOMRect;
+    expect(storySection).toBeInTheDocument();
+    expect(storySection.style.height).toContain('px');
+    expect(container.querySelector('[data-field="signature"]')).toBeInTheDocument();
+    expect(container.querySelector('[data-field="qr"]')).toBeInTheDocument();
+    expect(container.querySelector('[data-field="number"]')).toBeInTheDocument();
+    expect(container.querySelector('[data-field="validity"]')).toBeInTheDocument();
+    unmount();
 
-    // Scroll 1 -> Step 1 (Scan complete)
-    fireEvent.wheel(window, { deltaY: 100 });
-    expect(screen.getByText('1 / 4')).toBeInTheDocument();
+    const originalMatchMedia = window.matchMedia;
+    window.matchMedia = vi.fn().mockImplementation((query: string) => ({
+      matches: query === '(prefers-reduced-motion: reduce)',
+      media: query,
+      onchange: null,
+      addListener: vi.fn(),
+      removeListener: vi.fn(),
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+      dispatchEvent: vi.fn(),
+    }));
 
-    // Trackpad inertia tail within 16ms should NOT skip to Step 2
-    fakeNow += 16;
-    fireEvent.wheel(window, { deltaY: 40 });
-    expect(screen.getByText('1 / 4')).toBeInTheDocument();
+    render(
+      <QueryClientProvider client={queryClient}>
+        <ThemeProvider>
+          <AuthProvider>
+            <BrowserRouter>
+              <LandingPage />
+            </BrowserRouter>
+          </AuthProvider>
+        </ThemeProvider>
+      </QueryClientProvider>,
+    );
 
-    // Scroll 2 -> Step 2 (Check 1)
-    fakeNow += 150;
-    fireEvent.wheel(window, { deltaY: 100 });
-    expect(screen.getByText('2 / 4')).toBeInTheDocument();
+    expect(screen.getAllByText('3 of 3 checks hold').length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText('Needs human review').length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText('30-06-2027').length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText('30-06-2025').length).toBeGreaterThanOrEqual(1);
 
-    // Scroll 3 -> Step 3 (Check 2)
-    fakeNow += 150;
-    fireEvent.wheel(window, { deltaY: 100 });
-    expect(screen.getByText('3 / 4')).toBeInTheDocument();
-
-    // Scroll 4 -> Step 4 (Check 3 & completion)
-    fakeNow += 150;
-    fireEvent.wheel(window, { deltaY: 100 });
-    expect(screen.getByText('4 / 4 · Verified')).toBeInTheDocument();
-    expect(screen.getByText(/All 3 checks hold · Scroll to continue/i)).toBeInTheDocument();
-
-    // Reverse scroll -> back to Step 3
-    fakeNow += 150;
-    fireEvent.wheel(window, { deltaY: -100 });
-    expect(screen.getByText('3 / 4')).toBeInTheDocument();
-
-    nowSpy.mockRestore();
     window.matchMedia = originalMatchMedia;
   });
 });

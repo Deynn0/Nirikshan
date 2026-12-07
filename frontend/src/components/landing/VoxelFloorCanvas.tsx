@@ -6,6 +6,7 @@ const HAZE: [number, number, number] = [236, 227, 250];
 const TOP_PURPLE: [number, number, number] = [206, 186, 250];
 const TOP_PURPLE_BRIGHT: [number, number, number] = [222, 206, 255];
 const TOP_PURPLE_MUTED: [number, number, number] = [194, 172, 244];
+const TOP_PEACH_RIM: [number, number, number] = [255, 217, 191];
 const FRONT_PURPLE: [number, number, number] = [130, 96, 218];
 const SIDE_PURPLE: [number, number, number] = [150, 118, 228];
 
@@ -17,6 +18,18 @@ function hash(a: number, b: number): number {
 
 function mix(c: [number, number, number], t: number): string {
   return `rgb(${c.map((v, i) => (v + (HAZE[i] - v) * t) | 0).join(',')})`;
+}
+
+function blendColor(
+  a: [number, number, number],
+  b: [number, number, number],
+  k: number,
+): [number, number, number] {
+  return [
+    (a[0] + (b[0] - a[0]) * k) | 0,
+    (a[1] + (b[1] - a[1]) * k) | 0,
+    (a[2] + (b[2] - a[2]) * k) | 0,
+  ];
 }
 
 /**
@@ -35,6 +48,8 @@ export function drawFloor(
   camX = 0,
   camY = 0,
   wristYRatio = 5.2,
+  animTime = 0,
+  hoverWorld: { x: number; z: number } | null = null,
 ): number {
   const W = hero.clientWidth;
   const H = hero.clientHeight;
@@ -128,12 +143,40 @@ export function drawFloor(
 
       const xl = (i + g) * U;
       const xr = (i + 1 - g) * U;
+      const xc = (xl + xr) * 0.5;
+      const zc = (zn + zf) * 0.5;
+
+      // Subtle living 3D motion: breathing terraces + gentle traveling diagonal ripple
+      if (animTime > 0 && r < 28) {
+        if (rawH > 0) {
+          const breathe =
+            Math.sin(animTime * 1.45 + worldR * 0.42 - i * 0.35) * 0.26 +
+            Math.cos(animTime * 0.85 + b * 6.283) * 0.12;
+          rawH = Math.max(0.18, rawH + breathe);
+        }
+        const wave = Math.sin(animTime * 1.15 - worldR * 0.28 + i * 0.24);
+        if (wave > 0.52) {
+          rawH += ((wave - 0.52) / 0.48) * 0.26;
+        }
+      }
+
+      // Pointer proximity lift & highlight on the 3D floor tiles
+      let hoverLift = 0;
+      if (hoverWorld && r < 28) {
+        const dHover = Math.hypot(xc - hoverWorld.x, zc - hoverWorld.z);
+        if (dHover < 0.78) {
+          const falloff = 1 - dHover / 0.78;
+          hoverLift = falloff * falloff;
+          rawH += hoverLift * 0.55;
+        }
+      }
 
       // Keep area right beneath hand figures smooth and grounded
-      const distToHandsX = Math.abs((xl + xr) * 0.5 - 1.15);
+      const distToHandsX = Math.abs(xc - 1.15);
       const distToHandsZ = Math.abs(zn - 5.2);
       if (distToHandsX < 1.1 && distToHandsZ < 0.8) {
-        rawH = Math.max(0, rawH - 1.0);
+        rawH = Math.max(0, rawH * 0.25 - 0.35);
+        hoverLift *= 0.35;
       }
 
       // Base tile elevation provides crisp side bevel into groove
@@ -141,17 +184,19 @@ export function drawFloor(
       const hBlock = rawH > 0 ? U * 0.14 * rawH * hFade : 0;
       const totalH = hBase + hBlock;
 
-      // Clean lavender tile tone variation
+      // Clean lavender tile tone variation + subtle warm peach rim gleam on lifted faces
       const isBright = a > 0.55;
       const isMuted = a < 0.22;
       const baseTop = isBright ? TOP_PURPLE_BRIGHT : isMuted ? TOP_PURPLE_MUTED : TOP_PURPLE;
       const v = 0.96 + b * 0.06;
-      const topCol: [number, number, number] = baseTop.map(x => (x * v) | 0) as [number, number, number];
+      const litTop: [number, number, number] = baseTop.map(x => (x * v) | 0) as [number, number, number];
+      const rimStrength = Math.min(0.24, Math.max(0, (rawH - 1.05) * 0.09) + hoverLift * 0.18);
+      const topCol = rimStrength > 0.01 ? blendColor(litTop, TOP_PEACH_RIM, rimStrength) : litTop;
       const sideCol = mix(SIDE_PURPLE, t);
       const frontCol = mix(FRONT_PURPLE, t);
 
       // Render 3D side faces for depth
-      if (r < 24) {
+      if (r < 24 || rawH > 0.15) {
         if (xr <= camX) {
           poly(ctx, [P(xr, zn, totalH), P(xr, zf, totalH), P(xr, zf, 0), P(xr, zn, 0)], sideCol);
         } else if (xl >= camX) {
@@ -178,9 +223,18 @@ export const VoxelFloorCanvas: React.FC<VoxelFloorCanvasProps> = ({ onWristY }) 
   const frontRef = useRef<HTMLCanvasElement>(null);
 
   const progressRef = useRef(0);
+  const animTimeRef = useRef(0);
   const lastTimeRef = useRef<number | null>(null);
   const lastHRef = useRef<number>(-1);
   const isVisibleRef = useRef<boolean>(true);
+  const pointerTargetRef = useRef<{ x: number; y: number; clientX: number; clientY: number; has: boolean }>({
+    x: 0,
+    y: 0,
+    clientX: 0,
+    clientY: 0,
+    has: false,
+  });
+  const camParallaxRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
 
   // Pause rendering when scrolled out of view to save CPU/GPU
   useEffect(() => {
@@ -202,6 +256,27 @@ export const VoxelFloorCanvas: React.FC<VoxelFloorCanvasProps> = ({ onWristY }) 
       typeof window !== 'undefined' &&
       window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+    const handlePointerMove = (e: PointerEvent) => {
+      const w = window.innerWidth || 1;
+      const h = window.innerHeight || 1;
+      pointerTargetRef.current = {
+        x: (e.clientX / w - 0.5) * 2,
+        y: (e.clientY / h - 0.5) * 2,
+        clientX: e.clientX,
+        clientY: e.clientY,
+        has: true,
+      };
+    };
+
+    const handlePointerLeave = () => {
+      pointerTargetRef.current.has = false;
+      pointerTargetRef.current.x = 0;
+      pointerTargetRef.current.y = 0;
+    };
+
+    window.addEventListener('pointermove', handlePointerMove, { passive: true });
+    document.addEventListener('pointerleave', handlePointerLeave);
+
     const tick = (now: number) => {
       if (!isVisibleRef.current) {
         lastTimeRef.current = null;
@@ -213,21 +288,46 @@ export const VoxelFloorCanvas: React.FC<VoxelFloorCanvasProps> = ({ onWristY }) 
       const dt = Math.min((now - lastTimeRef.current) / 1000, 0.05);
       lastTimeRef.current = now;
 
-      // Subtle, visually stable drift (paused if user prefers reduced motion)
+      // Subtle, visually stable drift & 3D wave clock (paused if user prefers reduced motion)
       if (!prefersReducedMotion) {
         progressRef.current += dt * 0.45;
+        animTimeRef.current += dt;
       }
+
+      const camLerp = 1 - Math.exp(-5 * dt);
+      const targetCamX = prefersReducedMotion
+        ? 0
+        : pointerTargetRef.current.x * 0.095 + Math.sin(animTimeRef.current * 0.35) * 0.018;
+      const targetCamY = prefersReducedMotion ? 0 : pointerTargetRef.current.y * 0.015;
+      camParallaxRef.current.x += (targetCamX - camParallaxRef.current.x) * camLerp;
+      camParallaxRef.current.y += (targetCamY - camParallaxRef.current.y) * camLerp;
 
       if (heroRef.current && backRef.current && frontRef.current) {
         const heroH = heroRef.current.clientHeight;
+        let hoverWorld: { x: number; z: number } | null = null;
+        if (!prefersReducedMotion && pointerTargetRef.current.has) {
+          const rect = heroRef.current.getBoundingClientRect();
+          const mx = pointerTargetRef.current.clientX - rect.left;
+          const my = pointerTargetRef.current.clientY - rect.top;
+          const hor = rect.height * 0.52;
+          if (mx >= 0 && mx <= rect.width && my > hor + 10 && my <= rect.height) {
+            const F = (rect.height - hor) * ZN;
+            const z = F / (my - hor);
+            const x = camParallaxRef.current.x + ((mx - rect.width / 2) * z) / F;
+            hoverWorld = { x, z };
+          }
+        }
+
         const wristY = drawFloor(
           heroRef.current,
           backRef.current,
           frontRef.current,
           progressRef.current,
-          0, // Stable camera X
-          0, // Stable camera Y
+          camParallaxRef.current.x,
+          camParallaxRef.current.y,
           5.2,
+          prefersReducedMotion ? 0 : animTimeRef.current,
+          hoverWorld,
         );
 
         if (Math.abs(heroH - lastHRef.current) > 1.0) {
@@ -243,6 +343,8 @@ export const VoxelFloorCanvas: React.FC<VoxelFloorCanvasProps> = ({ onWristY }) 
 
     return () => {
       cancelAnimationFrame(animId);
+      window.removeEventListener('pointermove', handlePointerMove);
+      document.removeEventListener('pointerleave', handlePointerLeave);
     };
   }, [onWristY]);
 
