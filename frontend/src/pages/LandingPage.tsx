@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { homePath, useSession } from '../auth/session';
 import {
@@ -7,12 +7,15 @@ import {
   MapPin,
   ExternalLink,
 } from 'lucide-react';
-import { DocumentViewerWithMagnifier } from '../components/landing/DocumentViewerWithMagnifier';
 import { HeroStory } from '../components/landing/HeroStory';
+import { HowNirikshanWorks } from '../components/landing/HowNirikshanWorks';
+import type { WorkflowStepId } from '../components/landing/howItWorksData';
 
 export const LandingPage: React.FC = () => {
   const navigate = useNavigate();
   const session = useSession();
+  const [workflowStep, setWorkflowStep] = useState<WorkflowStepId>(1);
+  const [scrollNonce, setScrollNonce] = useState(0);
   // Only treat as authenticated when a valid session has been confirmed
   const isAuthenticated = session.isSuccess && !!session.data?.user?.role;
 
@@ -25,6 +28,11 @@ export const LandingPage: React.FC = () => {
     if (el) {
       el.scrollIntoView({ behavior: 'smooth' });
     }
+  };
+
+  const jumpToWorkflowStep = (step: WorkflowStepId) => {
+    setWorkflowStep(step);
+    setScrollNonce((n) => n + 1);
   };
 
   const navbar = (
@@ -50,25 +58,19 @@ export const LandingPage: React.FC = () => {
 
         <div className="hidden md:flex items-center gap-7 text-[13px] font-medium text-stone-700">
           <button
-            onClick={() => scrollToSection('how-it-works')}
+            onClick={() => jumpToWorkflowStep(1)}
             className="hover:text-[#7B24E7] transition-colors cursor-pointer"
           >
             How it works
           </button>
           <button
-            onClick={() => scrollToSection('edits')}
-            className="hover:text-[#7B24E7] transition-colors cursor-pointer"
-          >
-            Edits
-          </button>
-          <button
-            onClick={() => scrollToSection('cross-check')}
+            onClick={() => jumpToWorkflowStep(4)}
             className="hover:text-[#7B24E7] transition-colors cursor-pointer"
           >
             Cross-check
           </button>
           <button
-            onClick={() => scrollToSection('trust-ladder')}
+            onClick={() => jumpToWorkflowStep(5)}
             className="hover:text-[#7B24E7] transition-colors cursor-pointer"
           >
             Trust ladder
@@ -195,80 +197,12 @@ export const LandingPage: React.FC = () => {
         </div>
       </section>
 
-      {/* 5. Interactive Document Viewer with Magnifier Lens & Revision List */}
-      <section id="edits" className="py-12 md:py-16 max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 w-full">
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8">
-          <div>
-            <span className="text-xs font-semibold uppercase tracking-wider text-[#7B24E7]">
-              Document Forensics & Revision Tracking
-            </span>
-            <h3 className="text-2xl sm:text-3xl font-extrabold text-stone-900 mt-1">
-              Forensic Magnifier & Tamper Detection
-            </h3>
-            <p className="text-xs sm:text-sm text-stone-600 max-w-xl mt-1">
-              Inspect micro-alterations, overwritten glyphs, and post-signature appendages with
-              real-time cryptographic verification.
-            </p>
-          </div>
-        </div>
-
-        <DocumentViewerWithMagnifier />
-      </section>
-
-      {/* 6. How It Works & Cross-Check Section */}
-      <section id="how-it-works" className="py-16 bg-stone-100/60 border-y border-stone-200">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 w-full">
-          <div className="text-center max-w-2xl mx-auto mb-12">
-            <span className="text-xs font-semibold uppercase tracking-wider text-stone-400">
-              Architecture & Workflow
-            </span>
-            <h3 className="text-2xl sm:text-3xl font-extrabold text-stone-900 mt-1">
-              Three Pillars of Autonomous Scrutiny
-            </h3>
-            <p className="text-xs sm:text-sm text-stone-600 mt-2">
-              Moving from manual stamp-based checking to deterministic, cryptographic verification.
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            <div className="surface-card bg-white border border-stone-200 rounded-xl p-6 shadow-soft">
-              <div className="w-10 h-10 rounded-lg bg-purple-50 text-[#7B24E7] flex items-center justify-center font-bold text-sm mb-4">
-                01
-              </div>
-              <h4 className="font-bold text-stone-900 text-base">
-                Glyph & PDF Stream Forensics
-              </h4>
-              <p className="text-xs text-stone-600 mt-2 leading-relaxed">
-                Scans byte offsets for incremental modifications post-signing, detecting font substitutions, layer overlays, and altered carpet areas.
-              </p>
-            </div>
-
-            <div id="cross-check" className="surface-card bg-white border border-stone-200 rounded-xl p-6 shadow-soft">
-              <div className="w-10 h-10 rounded-lg bg-indigo-50 text-indigo-700 flex items-center justify-center font-bold text-sm mb-4">
-                02
-              </div>
-              <h4 className="font-bold text-stone-900 text-base">
-                Cross-Institutional Deduplication
-              </h4>
-              <p className="text-xs text-stone-600 mt-2 leading-relaxed">
-                Hashes biometric and statutory employee records to uncover ghost faculty members shared across multiple sister institutions.
-              </p>
-            </div>
-
-            <div id="trust-ladder" className="surface-card bg-white border border-stone-200 rounded-xl p-6 shadow-soft">
-              <div className="w-10 h-10 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center font-bold text-sm mb-4">
-                03
-              </div>
-              <h4 className="font-bold text-stone-900 text-base">
-                Cryptographic Trust Ladder (E0–E5)
-              </h4>
-              <p className="text-xs text-stone-600 mt-2 leading-relaxed">
-                Every fact is scored from E0 (unverified claim) to E5 (cryptographically attested PKCS#7 / sovereign Digilocker seal).
-              </p>
-            </div>
-          </div>
-        </div>
-      </section>
+      {/* 5. Interactive 6-Step "How Nirikshan Works" Workflow */}
+      <HowNirikshanWorks
+        activeStep={workflowStep}
+        scrollNonce={scrollNonce}
+        onStepChange={setWorkflowStep}
+      />
 
       {/* Mandatory Footer Disclaimer */}
       <footer className="border-t border-[#DCE6F2] bg-[#F4F7FB] py-6 px-4 text-slate-600">

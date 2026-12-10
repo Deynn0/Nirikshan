@@ -44,7 +44,7 @@ describe('Nirikshan Design System & Pages', () => {
     expect(screen.getByText('Under review')).toBeInTheDocument();
   });
 
-  it('renders Landing Page with floating navbar, hero, 3 stat cards, and magnifier document viewer', () => {
+  it('renders Landing Page with floating navbar, hero, 3 stat cards, and How Nirikshan Works walkthrough', () => {
     renderWithRouter(<LandingPage />);
 
     // Headline (3 lines)
@@ -65,10 +65,10 @@ describe('Nirikshan Design System & Pages', () => {
     expect(screen.getByText(/7 colleges/i)).toBeInTheDocument();
     expect(screen.getByText(/9.61 acres/i)).toBeInTheDocument();
 
-    // Document Viewer and Revisions
-    expect(screen.getAllByText(/Revision 1 · Signed/i)[0]).toBeInTheDocument();
-    expect(screen.getByText(/Revision 2 · Form Changes/i)).toBeInTheDocument();
-    expect(screen.getByText(/Revision 3 · Post-Sign Alteration/i)).toBeInTheDocument();
+    // How Nirikshan Works walkthrough & official PDF
+    expect(screen.getByText(/Guided Verification Walkthrough/i)).toBeInTheDocument();
+    expect(screen.getByText('nirikshan_official_application_dossier.pdf')).toBeInTheDocument();
+    expect(screen.queryByText(/Document Forensics & Revision Tracking/i)).not.toBeInTheDocument();
 
     // Mandatory Footer Disclaimer
     expect(
