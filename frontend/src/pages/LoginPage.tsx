@@ -226,7 +226,7 @@ export function LoginPage() {
   const error = login.error instanceof Error ? login.error.message : login.error ? t("Sign in failed") : null;
 
   return (
-    <div className="grid min-h-dvh bg-canvas lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] selection:bg-brand-200" style={landingVars}>
+    <div className="grid min-h-dvh bg-[#fbf8f5] lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] selection:bg-brand-200" style={landingVars}>
       <div className="flex min-w-0 flex-col px-5 pt-6 sm:px-10 lg:px-14">
         <a
           href="#main"
@@ -335,16 +335,19 @@ export function LoginPage() {
         <SiteFooter className="px-0 pb-6 sm:px-0 lg:px-0" />
       </div>
 
-      <aside aria-label={t("Nirikshan eye")} className="relative hidden p-3 lg:block">
-        <div className="sticky top-3 h-[calc(100dvh-24px)] overflow-hidden rounded-[28px] shadow-lg">
-          <Suspense fallback={<div className="h-full w-full lp-sky" />}>
+      <aside aria-label="Pratyaksha" className="relative hidden p-3 lg:block">
+        <div className="sticky top-3 h-[calc(100dvh-24px)] overflow-hidden rounded-[28px] shadow-[0_24px_60px_-20px_rgba(60,20,110,0.28),0_6px_16px_-6px_rgba(28,22,34,0.08)]">
+          <Suspense fallback={<div className="h-full w-full" style={{ background: "linear-gradient(180deg, #ffe1c9, #f8cde0, #e2d3ff)" }} />}>
             <MiniEye closed={closing}>
-              <div className="max-w-[270px] text-center select-none px-4">
-                <p className="font-display text-[2rem] font-bold tracking-tight text-ink">Nirikshan</p>
-                <p className="mt-2 text-[0.8438rem] leading-relaxed text-ink-2">
-                  {t("Every finding points at what was seen.")}
-                </p>
-              </div>
+              <p
+                className="text-[1.875rem] leading-none font-semibold tracking-[-0.03em] text-[#1c1622]"
+                style={{ fontFamily: '"Inter Tight Variable", "Inter Variable", ui-sans-serif, system-ui, sans-serif' }}
+              >
+                Pratyaksha
+              </p>
+              <p className="mt-2 text-[0.8125rem] leading-snug text-[#4a4252]">
+                Perception, the first pramana. Every finding points at what was seen.
+              </p>
             </MiniEye>
           </Suspense>
         </div>

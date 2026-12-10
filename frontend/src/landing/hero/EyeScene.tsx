@@ -84,8 +84,8 @@ function Sclera({ shared }: { shared: Shared }) {
           uApricot: { value: col(palette.apricot) },
           uRose: { value: col(palette.rose) },
           uLilac: { value: col(palette.lilac) },
-          uGlow: { value: col(palette.voxel.lens) },
-          uShade: { value: col(palette.voxel.sideDeep) },
+          uGlow: { value: col(palette.voxel.scleraGlow) },
+          uShade: { value: col(palette.voxel.scleraShade) },
         },
       }),
     [shared],
@@ -103,7 +103,7 @@ function Sclera({ shared }: { shared: Shared }) {
 function Lids({ shared, state }: { shared: Shared; state: EyeState }) {
   const size = useThree((s) => s.size);
   const compact = size.width < 720;
-  const cell = compact ? 0.62 : size.width > 1900 ? 0.36 : 0.4;
+  const cell = compact ? 0.72 : size.width > 1900 ? 0.44 : 0.48;
   const halfW = (5 * size.width) / size.height;
   const odd = (n: number) => (n % 2 === 0 ? n + 1 : n);
   const cols = odd(Math.ceil((halfW * 2 + 2.6) / cell));
@@ -245,12 +245,12 @@ function Eyeball({ shared, state, layout }: { shared: Shared; state: EyeState; l
       new THREE.ShaderMaterial({
         vertexShader: lensVertex,
         fragmentShader: lensFragment,
-        transparent: false,
-        depthWrite: true,
+        transparent: true,
+        depthWrite: false,
         uniforms: {
           uLens: { value: col(palette.voxel.lens) },
-          uEdge: { value: col(palette.lilac) },
-          uRuff: { value: col(palette.voxel.limbal) },
+          uEdge: { value: col(palette.voxel.lensEdge) },
+          uRuff: { value: col(palette.brand[700]) },
           uScale: { value: 1.06 },
         },
       }),
@@ -273,21 +273,21 @@ function Eyeball({ shared, state, layout }: { shared: Shared; state: EyeState; l
   return (
     <group ref={ball} position={[0, 0, Z_IRIS - R_BALL]}>
       <group position={[0, 0, R_BALL]}>
-        {/* Backing disc in deep violet */}
-        <mesh position={[0, 0, -0.02]}>
-          <circleGeometry args={[ri * 1.035, 96]} />
-          <meshBasicMaterial color={palette.voxel.limbal} toneMapped={false} />
+        {/* Backing ring in deep violet */}
+        <mesh position={[0, 0, -0.01]}>
+          <ringGeometry args={[rp * 0.98, ri * 1.01, 96]} />
+          <meshBasicMaterial color={palette.voxel.irisBackRing} toneMapped={false} />
         </mesh>
         {/* Radial voxel spokes */}
         <mesh geometry={geo} material={irisMat} frustumCulled={false} />
-        {/* Outer limbal ring border */}
+        {/* Outer limbal border ring */}
         <mesh position={[0, 0, 0.02]}>
-          <ringGeometry args={[ri * 0.99, ri * 1.035, 128]} />
+          <ringGeometry args={[ri * 0.995, ri * 1.03, 128]} />
           <meshBasicMaterial color={palette.voxel.limbal} toneMapped={false} />
         </mesh>
-        {/* Center white lens disc for centered text overlay */}
+        {/* Translucent center lens disc for centered text overlay */}
         <mesh position={[0, 0, LENS_Z]} material={lensMat} renderOrder={5}>
-          <planeGeometry args={[lensR * 2 * 1.02, lensR * 2 * 1.02]} />
+          <planeGeometry args={[lensR * 2 * 1.06, lensR * 2 * 1.06]} />
         </mesh>
       </group>
     </group>
@@ -303,8 +303,18 @@ function Driver({ shared, state, layout, reduced }: { shared: Shared; state: Eye
     const s = 10 / size.height;
     shapeUniform(layout, s, shared.shape);
     const hw = (5 * size.width) / size.height;
-    state.pulses.slice(-4).forEach((p, i) => shared.pulses[i].set(p.x * hw, p.y * 5, p.t0, 1));
-    state.reads.slice(-4).forEach((r, i) => shared.reads[i].set(r.angle, r.t0, r.tone, 1));
+    const activePulses = state.pulses.slice(-4);
+    for (let i = 0; i < 4; i++) {
+      const p = activePulses[i];
+      if (p) shared.pulses[i].set(p.x * hw, p.y * 5, p.t0, 1);
+      else shared.pulses[i].set(0, 0, -10, 0);
+    }
+    const activeReads = state.reads.slice(-4);
+    for (let i = 0; i < 4; i++) {
+      const r = activeReads[i];
+      if (r) shared.reads[i].set(r.angle, r.t0, r.tone, 1);
+      else shared.reads[i].set(0, -10, 0, 0);
+    }
     let b = 0;
     const bl = blink.current;
     if (!reduced) {

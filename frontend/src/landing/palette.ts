@@ -50,7 +50,11 @@ export const palette = {
     irisMid: "#b45ee0",
     irisOuter: "#f3a3c7",
     limbal: "#3b157f",
+    irisBackRing: "#4a1d99",
     lens: "#fffaf6",
+    lensEdge: "#f6e9ff",
+    scleraGlow: "#fff6ef",
+    scleraShade: "#9c7fd6",
   },
 } as const;
 

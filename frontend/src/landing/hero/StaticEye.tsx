@@ -13,7 +13,7 @@ export default function StaticEye({ layout }: { layout: EyeLayout }) {
   const { width: W, height: H } = layout;
   const cx = W / 2;
   const cy = H / 2;
-  const c = layout.compact ? 44 : 40;
+  const c = layout.compact ? 52 : 48;
   const cols = Math.ceil(W / c / 2) + 1;
   const rows = Math.ceil(H / c / 2) + 1;
   const blocks: { x: number; y: number; d: number; k: number }[] = [];
@@ -49,8 +49,8 @@ export default function StaticEye({ layout }: { layout: EyeLayout }) {
         </radialGradient>
         <radialGradient id={`${id}-lens`} cx={cx} cy={cy} r={rp} gradientUnits="userSpaceOnUse">
           <stop offset="0" stopColor={palette.voxel.lens} />
-          <stop offset="0.85" stopColor={palette.voxel.lens} stopOpacity="0.85" />
-          <stop offset="1" stopColor={palette.lilac} stopOpacity="0.5" />
+          <stop offset="0.65" stopColor="#fbf3ff" />
+          <stop offset="1" stopColor="#efe2ff" />
         </radialGradient>
       </defs>
       <g opacity={layout.compact ? 0.45 : 1}>
@@ -58,7 +58,7 @@ export default function StaticEye({ layout }: { layout: EyeLayout }) {
         {wedges.map((w, i) => (
           <path key={i} d={w.d} fill={`url(#${id}-iris)`} opacity={0.75 + 0.25 * w.k} />
         ))}
-        <circle cx={cx} cy={cy} r={rp} fill={`url(#${id}-lens)`} stroke={palette.voxel.limbal} strokeOpacity={0.35} strokeWidth={2} />
+        <circle cx={cx} cy={cy} r={rp} fill={`url(#${id}-lens)`} stroke={palette.brand[700]} strokeOpacity={0.5} strokeWidth={2} />
       </g>
       {blocks.map((b, i) => {
         const isRim = b.d < c * 1.5;
