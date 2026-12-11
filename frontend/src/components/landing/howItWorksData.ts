@@ -33,13 +33,89 @@ export interface StepManifestEntry {
   fields: PdfHighlightBox[];
 }
 
+export type StepToneKey = 'violet' | 'emerald' | 'rose' | 'indigo' | 'blue' | 'plum';
+
+export interface StepTone {
+  accent: string;
+  dark: string;
+  multiplyFill: string;
+  multiplyIdle: string;
+  surface: string;
+  ring: string;
+  glow: string;
+  beam: string;
+}
+
+export const STEP_TONES: Record<StepToneKey, StepTone> = {
+  violet: {
+    accent: '#7428ea',
+    dark: '#5b21b6',
+    multiplyFill: 'rgba(221, 204, 255, 0.72)',
+    multiplyIdle: 'rgba(235, 224, 255, 0.42)',
+    surface: '#f6f1ff',
+    ring: 'rgba(116, 40, 234, 0.22)',
+    glow: '0 0 0 3px rgba(116, 40, 234, 0.16), 0 8px 20px rgba(116, 40, 234, 0.14)',
+    beam: 'rgba(116, 40, 234, 0.55)',
+  },
+  emerald: {
+    accent: '#0f8a4b',
+    dark: '#0b6b3a',
+    multiplyFill: 'rgba(196, 242, 217, 0.75)',
+    multiplyIdle: 'rgba(220, 247, 232, 0.45)',
+    surface: '#eefaf3',
+    ring: 'rgba(15, 138, 75, 0.22)',
+    glow: '0 0 0 3px rgba(15, 138, 75, 0.16), 0 8px 20px rgba(15, 138, 75, 0.14)',
+    beam: 'rgba(15, 138, 75, 0.55)',
+  },
+  rose: {
+    accent: '#d63851',
+    dark: '#ae2238',
+    multiplyFill: 'rgba(255, 212, 220, 0.78)',
+    multiplyIdle: 'rgba(255, 228, 233, 0.48)',
+    surface: '#fff2f4',
+    ring: 'rgba(214, 56, 81, 0.22)',
+    glow: '0 0 0 3px rgba(214, 56, 81, 0.16), 0 8px 20px rgba(214, 56, 81, 0.14)',
+    beam: 'rgba(214, 56, 81, 0.55)',
+  },
+  indigo: {
+    accent: '#4f46e5',
+    dark: '#3730a3',
+    multiplyFill: 'rgba(214, 216, 255, 0.74)',
+    multiplyIdle: 'rgba(229, 231, 255, 0.45)',
+    surface: '#f2f3ff',
+    ring: 'rgba(79, 70, 229, 0.22)',
+    glow: '0 0 0 3px rgba(79, 70, 229, 0.16), 0 8px 20px rgba(79, 70, 229, 0.14)',
+    beam: 'rgba(79, 70, 229, 0.55)',
+  },
+  blue: {
+    accent: '#2563eb',
+    dark: '#1d4ed8',
+    multiplyFill: 'rgba(207, 226, 255, 0.75)',
+    multiplyIdle: 'rgba(226, 238, 255, 0.45)',
+    surface: '#f1f6ff',
+    ring: 'rgba(37, 99, 235, 0.22)',
+    glow: '0 0 0 3px rgba(37, 99, 235, 0.16), 0 8px 20px rgba(37, 99, 235, 0.14)',
+    beam: 'rgba(37, 99, 235, 0.55)',
+  },
+  plum: {
+    accent: '#7428ea',
+    dark: '#5b21b6',
+    multiplyFill: 'rgba(221, 204, 255, 0.72)',
+    multiplyIdle: 'rgba(235, 224, 255, 0.42)',
+    surface: '#f6f1ff',
+    ring: 'rgba(116, 40, 234, 0.22)',
+    glow: '0 0 0 3px rgba(116, 40, 234, 0.16), 0 8px 20px rgba(116, 40, 234, 0.14)',
+    beam: 'rgba(116, 40, 234, 0.55)',
+  },
+};
+
 export interface WorkflowStepContent {
   id: WorkflowStepId;
   code: string;
   shortTitle: string;
   title: string;
   summary: string;
-  highlightColor: 'violet' | 'emerald' | 'rose' | 'indigo' | 'blue' | 'amber';
+  highlightColor: StepToneKey;
 }
 
 export const OFFICIAL_PDF_MANIFEST = manifest as {
@@ -56,55 +132,49 @@ export const WORKFLOW_STEPS: WorkflowStepContent[] = [
   {
     id: 1,
     code: '01',
-    shortTitle: 'Ingest & Coordinates',
-    title: 'Document Ingestion & Coordinate Extraction',
-    summary:
-      'When a regulatory PDF enters Nirikshan, the ingestion pipeline parses its native text stream and records exact page coordinates for every word and table cell. If any page lacks a machine-readable text layer, the system rasterizes it at 150 DPI and routes it through deterministic OCR fallback so nothing is missed.',
+    shortTitle: 'Ingest & Map',
+    title: 'Maps every PDF word to exact coordinates',
+    summary: 'Parses native PDF text streams with 150 DPI OCR fallback.',
     highlightColor: 'violet',
   },
   {
     id: 2,
     code: '02',
-    shortTitle: 'Crypto & QR Check',
-    title: 'Cryptographic Signature & QR Verification',
-    summary:
-      'Next, Nirikshan inspects embedded PKCS#7 digital signatures and decodes the document QR payload to verify authenticity at the source. Certificates are validated against trusted issuing authority chains while distinguishing genuine issuer endorsements from unverified self-attested filings.',
+    shortTitle: 'Verify Signatures',
+    title: 'Verifies digital signatures & issuer QR codes',
+    summary: 'Checks PKCS#7 chains and QR payloads against trusted issuers.',
     highlightColor: 'emerald',
   },
   {
     id: 3,
     code: '03',
-    shortTitle: 'Forensic Scan',
-    title: 'Structural Forensics & Tamper Detection',
-    summary:
-      'Forensic detectors analyze raw PDF revision streams, font dictionaries, and pixel layers to surface alterations made after signing. Whiteout overlays, substituted fonts, and seal edge anomalies are flagged with exact page coordinates so officers can inspect suspicious changes immediately.',
+    shortTitle: 'Tamper Forensics',
+    title: 'Detects whiteouts, font swaps & post-sign edits',
+    summary: 'Inspects revision streams, font tables, and seal pixel edges.',
     highlightColor: 'rose',
   },
   {
     id: 4,
     code: '04',
-    shortTitle: 'Entity Graph',
-    title: 'Cross-Institutional Entity Deduplication',
-    summary:
-      'Extracted institutional identifiers, issuing authorities, and faculty rosters are hashed and indexed into a cross-application relationship graph. When an entity overlaps across multiple submissions, Nirikshan surfaces it as a review indicator rather than automatic proof of fraud.',
+    shortTitle: 'Entity Overlap',
+    title: 'Flags shared faculty & entities across filings',
+    summary: 'Hashes institution and faculty IDs into a review graph.',
     highlightColor: 'indigo',
   },
   {
     id: 5,
     code: '05',
     shortTitle: 'Trust & Rules',
-    title: 'Trust Ladder & Deterministic Rule Evaluation',
-    summary:
-      'Each piece of extracted evidence is assigned an ordinal rank on the Trust Ladder ranging from unverified claims to cryptographic proof. Deterministic AICTE rules only evaluate to pass when supporting evidence meets or exceeds the required trust tier without tampering.',
+    title: 'Evaluates AICTE rules against verified proof',
+    summary: 'Gates every rule by Trust Ladder rank—guesses never pass.',
     highlightColor: 'blue',
   },
   {
     id: 6,
     code: '06',
     shortTitle: 'Scrutiny Report',
-    title: 'Final Scrutiny Report & Explainable Citations',
-    summary:
-      'Finally, Nirikshan compiles all verified proofs, structural alerts, and rule outcomes into an auditable scrutiny report. Every finding remains anchored to its exact clause citation and document coordinates so the reviewing officer retains complete decision authority.',
-    highlightColor: 'amber',
+    title: 'Generates cited audit reports for officers',
+    summary: 'Links each finding to exact handbook clauses and coordinates.',
+    highlightColor: 'plum',
   },
 ];

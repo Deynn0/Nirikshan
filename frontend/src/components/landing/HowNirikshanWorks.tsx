@@ -3,6 +3,7 @@ import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { ArrowLeft, ArrowRight } from 'lucide-react';
 import {
   OFFICIAL_PDF_MANIFEST,
+  STEP_TONES,
   WORKFLOW_STEPS,
   type WorkflowStepId,
 } from './howItWorksData';
@@ -23,6 +24,8 @@ export const HowNirikshanWorks: React.FC<HowNirikshanWorksProps> = ({
   const [internalStep, setInternalStep] = useState<WorkflowStepId>(1);
   const activeStep = controlledStep ?? internalStep;
   const [hoveredBoxIndex, setHoveredBoxIndex] = useState<number | null>(null);
+  const [pinnedBoxIndex, setPinnedBoxIndex] = useState<number | null>(null);
+  const [autoBoxIndex, setAutoBoxIndex] = useState<number>(0);
 
   const sectionRef = useRef<HTMLElement>(null);
   const programmaticScrollUntilRef = useRef<number>(0);
@@ -30,6 +33,8 @@ export const HowNirikshanWorks: React.FC<HowNirikshanWorksProps> = ({
   const setActive = useCallback(
     (next: WorkflowStepId) => {
       setHoveredBoxIndex(null);
+      setPinnedBoxIndex(null);
+      setAutoBoxIndex(0);
       if (onStepChange) {
         onStepChange(next);
       } else {
@@ -103,8 +108,32 @@ export const HowNirikshanWorks: React.FC<HowNirikshanWorksProps> = ({
   }, [scrollNonce, controlledStep, navigateToStep]);
 
   const currentStep = WORKFLOW_STEPS[activeStep - 1] ?? WORKFLOW_STEPS[0];
+  const tone = STEP_TONES[currentStep.highlightColor];
   const stepManifest = OFFICIAL_PDF_MANIFEST.stepHighlights[String(currentStep.id)];
   const highlightBoxes = stepManifest?.fields ?? [];
+
+  // Auto-cycle spotlight across extracted fields when idle so the PDF feels alive
+  useEffect(() => {
+    if (
+      reducedMotion ||
+      hoveredBoxIndex !== null ||
+      pinnedBoxIndex !== null ||
+      highlightBoxes.length <= 1
+    ) {
+      return;
+    }
+    const timer = window.setInterval(() => {
+      setAutoBoxIndex((prev) => (prev + 1) % highlightBoxes.length);
+    }, 3200);
+    return () => window.clearInterval(timer);
+  }, [activeStep, highlightBoxes.length, hoveredBoxIndex, pinnedBoxIndex, reducedMotion]);
+
+  const activeBoxIndex =
+    hoveredBoxIndex ?? pinnedBoxIndex ?? (highlightBoxes.length > 0 ? autoBoxIndex % highlightBoxes.length : null);
+
+  const togglePinBox = useCallback((idx: number) => {
+    setPinnedBoxIndex((prev) => (prev === idx ? null : idx));
+  }, []);
 
   return (
     <section
@@ -115,7 +144,7 @@ export const HowNirikshanWorks: React.FC<HowNirikshanWorksProps> = ({
       style={{
         height: reducedMotion ? 'auto' : '380vh',
         background:
-          'radial-gradient(60% 50% at 15% 20%, rgba(226, 211, 255, 0.34) 0%, transparent 65%), radial-gradient(50% 45% at 85% 25%, rgba(255, 225, 201, 0.36) 0%, transparent 65%), #fbf8f5',
+          'radial-gradient(55% 45% at 18% 18%, rgba(116, 40, 234, 0.045) 0%, transparent 70%), radial-gradient(45% 40% at 86% 80%, rgba(255, 225, 201, 0.24) 0%, transparent 70%), #fbf8f5',
       }}
     >
       {/* Anchor targets preserved for landing navbar links */}
@@ -134,8 +163,11 @@ export const HowNirikshanWorks: React.FC<HowNirikshanWorksProps> = ({
             <div className="lg:col-span-6 order-2 lg:order-1">
               <SampleRegulatoryPdf
                 step={currentStep}
+                activeBoxIndex={activeBoxIndex}
+                pinnedBoxIndex={pinnedBoxIndex}
                 hoveredBoxIndex={hoveredBoxIndex}
                 onHoverBox={setHoveredBoxIndex}
+                onTogglePinBox={togglePinBox}
                 reducedMotion={reducedMotion}
               />
             </div>
@@ -143,13 +175,16 @@ export const HowNirikshanWorks: React.FC<HowNirikshanWorksProps> = ({
             {/* RIGHT: Clean, Boxless, Single-Step Narrative + Extracted PDF Content */}
             <div className="lg:col-span-6 order-1 lg:order-2 flex flex-col justify-center">
               {/* Section Eyebrow */}
-              <div className="mb-6">
-                <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#7428ea]">
+              <div className="mb-4">
+                <p
+                  style={{ color: tone.accent }}
+                  className="text-[11px] font-bold uppercase tracking-[0.16em] transition-colors duration-300"
+                >
                   How Nirikshan Works
                 </p>
                 <h2
                   id="how-nirikshan-works-heading"
-                  className="mt-1.5 font-display text-2xl sm:text-3xl font-extrabold tracking-[-0.03em] text-[#1c1622]"
+                  className="mt-1 font-display text-2xl sm:text-3xl font-extrabold tracking-[-0.03em] text-[#1c1622]"
                 >
                   Guided Verification Walkthrough
                 </h2>
@@ -157,7 +192,7 @@ export const HowNirikshanWorks: React.FC<HowNirikshanWorksProps> = ({
 
               {/* Minimal Hairline Progress Indicator (No cards or boxes) */}
               <div
-                className="mb-8 flex items-center gap-2"
+                className="mb-6 flex items-center gap-2"
                 role="tablist"
                 aria-label="Verification walkthrough steps"
               >
@@ -175,21 +210,27 @@ export const HowNirikshanWorks: React.FC<HowNirikshanWorksProps> = ({
                       className="group flex flex-1 flex-col gap-1.5 py-1 text-left cursor-pointer focus:outline-none"
                     >
                       <span
-                        className={`h-1 w-full rounded-full transition-all duration-300 ${
+                        style={
                           isActive
-                            ? 'bg-[#7428ea]'
+                            ? { backgroundColor: tone.accent }
                             : isPassed
-                              ? 'bg-[#1fa055]/75'
-                              : 'bg-[#dfd4d8] group-hover:bg-[#ba99ff]'
+                              ? { backgroundColor: 'rgba(15, 138, 75, 0.65)' }
+                              : undefined
+                        }
+                        className={`h-1 w-full rounded-full transition-all duration-300 ${
+                          isActive || isPassed ? '' : 'bg-[#e3dce8] group-hover:bg-[#cbb8f5]'
                         }`}
                       />
                       <span
-                        className={`font-mono text-[10px] font-bold transition-colors ${
+                        style={
                           isActive
-                            ? 'text-[#7428ea]'
+                            ? { color: tone.accent }
                             : isPassed
-                              ? 'text-[#12723a]'
-                              : 'text-[#6f6679] group-hover:text-[#1c1622]'
+                              ? { color: '#0f8a4b' }
+                              : undefined
+                        }
+                        className={`font-mono text-[10px] font-bold transition-colors ${
+                          isActive || isPassed ? '' : 'text-[#7c7387] group-hover:text-[#1c1622]'
                         }`}
                       >
                         {s.code}
@@ -199,62 +240,148 @@ export const HowNirikshanWorks: React.FC<HowNirikshanWorksProps> = ({
                 })}
               </div>
 
-              {/* Exactly ONE Active Step Visible at a Time (No outer boxes/borders) */}
-              <div className="min-h-[290px] sm:min-h-[310px]">
+              {/* Exactly ONE Active Step Visible at a Time */}
+              <div className="min-h-[220px] sm:min-h-[240px]">
                 <AnimatePresence mode="wait">
                   <motion.div
                     key={currentStep.id}
-                    initial={reducedMotion ? false : { opacity: 0, y: 16 }}
+                    initial={reducedMotion ? false : { opacity: 0, y: 14 }}
                     animate={{ opacity: 1, y: 0 }}
-                    exit={reducedMotion ? undefined : { opacity: 0, y: -14 }}
-                    transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
-                    className="space-y-5"
+                    exit={reducedMotion ? undefined : { opacity: 0, y: -12 }}
+                    transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+                    className="space-y-3.5"
                   >
-                    <div className="flex items-center gap-3 text-xs font-mono font-semibold text-[#6f6679]">
-                      <span className="text-[#7428ea]">STEP {currentStep.code} / 06</span>
+                    <div className="flex items-center gap-2.5 text-xs font-mono font-semibold text-[#6f6679]">
+                      <span
+                        style={{ backgroundColor: tone.surface, color: tone.dark }}
+                        className="rounded-full px-2.5 py-0.5 text-[11px] font-bold"
+                      >
+                        STEP {currentStep.code} / 06
+                      </span>
                       <span aria-hidden="true">·</span>
                       <span>{currentStep.shortTitle}</span>
                     </div>
 
-                    <h3 className="font-display text-2xl sm:text-[28px] font-extrabold leading-[1.15] tracking-[-0.025em] text-[#1c1622]">
+                    <h3 className="font-display text-2xl sm:text-[27px] font-extrabold leading-[1.15] tracking-[-0.025em] text-[#1c1622]">
                       {currentStep.title}
                     </h3>
 
-                    <p className="text-sm sm:text-[15px] leading-relaxed text-[#4a4252]">
+                    <p className="text-[13.5px] leading-snug text-[#5c5468]">
                       {currentStep.summary}
                     </p>
 
-                    {/* Highlighted Excerpts Pulled Directly From the Real PDF */}
-                    <div className="pt-2 space-y-2.5 border-l-2 border-[#7428ea]/50 pl-4">
-                      <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-[#6f6679]">
-                        Highlighted From PDF · Page {stepManifest?.page ?? 1}
-                      </p>
-                      <ul className="space-y-1.5">
+                    {/* Clean Card for Extracted PDF Highlights */}
+                    <div className="mt-1 rounded-2xl border border-[#ebe4f0] bg-white/95 shadow-[0_8px_28px_rgba(28,22,34,0.04)] overflow-hidden">
+                      <div className="flex items-center justify-between border-b border-[#f2ecf6] px-4 py-2 bg-[#fcfbfe]">
+                        <span className="inline-flex items-center gap-2 text-[10.5px] font-bold uppercase tracking-[0.12em] text-[#6f6679]">
+                          <span
+                            className="h-2 w-2 rounded-full"
+                            style={{ backgroundColor: tone.accent }}
+                          />
+                          Highlighted From PDF · Page {stepManifest?.page ?? 1}
+                        </span>
+                        <span className="font-mono text-[10px] text-[#8a8096]">
+                          {pinnedBoxIndex !== null ? 'Pinned' : 'Hover or click'}
+                        </span>
+                      </div>
+
+                      <ul className="divide-y divide-[#f3eef7]">
                         {highlightBoxes.map((box, idx) => {
                           const isHovered = hoveredBoxIndex === idx;
+                          const isPinned = pinnedBoxIndex === idx;
+                          const isFocused = activeBoxIndex === idx;
+                          const showDetail = isHovered || isPinned;
                           return (
                             <li
                               key={`${currentStep.id}-${box.pdfCoords}-${idx}`}
                               onMouseEnter={() => setHoveredBoxIndex(idx)}
                               onMouseLeave={() => setHoveredBoxIndex(null)}
-                              className={`flex flex-wrap items-baseline justify-between gap-2 text-xs transition-colors duration-150 cursor-pointer ${
-                                isHovered ? 'text-[#7428ea]' : 'text-[#1c1622]'
-                              }`}
+                              onClick={() => togglePinBox(idx)}
+                              style={isFocused ? { backgroundColor: `${tone.surface}99` } : undefined}
+                              className="relative px-4 py-2.5 transition-colors duration-200 cursor-pointer hover:bg-[#faf8fc]"
                             >
-                              <span className="font-medium leading-snug">
-                                <span className="font-semibold text-[#5d1fc2] mr-1.5">
-                                  {box.fieldName ?? box.label}:
-                                </span>
-                                {box.text}
-                                {box.requirement && (
-                                  <span className="block text-[11px] text-[#4a4252] mt-0.5">
-                                    {box.requirement}
+                              {isFocused && (
+                                <motion.span
+                                  layoutId={`active-field-pill-${currentStep.id}`}
+                                  aria-hidden="true"
+                                  style={{ backgroundColor: tone.accent }}
+                                  className="absolute left-0 top-0 bottom-0 w-[3px]"
+                                  transition={{ type: 'spring', stiffness: 360, damping: 30 }}
+                                />
+                              )}
+                              <div className="flex items-center justify-between gap-3">
+                                <div className="flex items-center gap-2.5 min-w-0">
+                                  <span
+                                    style={
+                                      isFocused
+                                        ? {
+                                            backgroundColor: tone.accent,
+                                            color: '#ffffff',
+                                            borderColor: tone.accent,
+                                          }
+                                        : {
+                                            backgroundColor: tone.surface,
+                                            color: tone.dark,
+                                            borderColor: `${tone.accent}33`,
+                                          }
+                                    }
+                                    className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full border font-mono text-[10px] font-bold transition-colors"
+                                  >
+                                    {idx + 1}
                                   </span>
+                                  <div className="min-w-0 text-xs leading-snug">
+                                    <span className="font-semibold text-[#1c1622] mr-1.5">
+                                      {box.fieldName ?? box.label}:
+                                    </span>
+                                    <span className="text-[#4a4252]">{box.text}</span>
+                                  </div>
+                                </div>
+
+                                <span
+                                  style={isFocused ? { color: tone.dark } : undefined}
+                                  className="hidden sm:inline-block shrink-0 font-mono text-[10px] text-[#8d8399]"
+                                >
+                                  {isPinned ? 'PINNED · ' : ''}
+                                  {box.pdfCoords}
+                                </span>
+                              </div>
+
+                              <AnimatePresence initial={false}>
+                                {showDetail && (box.requirement || box.validation || box.supportingDocument) && (
+                                  <motion.div
+                                    initial={reducedMotion ? false : { opacity: 0, height: 0 }}
+                                    animate={{ opacity: 1, height: 'auto' }}
+                                    exit={reducedMotion ? undefined : { opacity: 0, height: 0 }}
+                                    transition={{ duration: 0.2 }}
+                                    className="overflow-hidden"
+                                  >
+                                    <div className="mt-2 ml-7.5 pl-3 border-l border-[#e6deee] space-y-1 text-[11px] text-[#4a4252]">
+                                      {box.requirement && (
+                                        <p className="leading-snug text-[#4a4252]">
+                                          {box.requirement}
+                                        </p>
+                                      )}
+                                      {(box.validation || box.supportingDocument) && (
+                                        <div className="flex flex-wrap items-center justify-between gap-2 text-[10px]">
+                                          {box.validation && (
+                                            <span>
+                                              <strong style={{ color: tone.dark }} className="font-semibold">
+                                                Check:
+                                              </strong>{' '}
+                                              {box.validation}
+                                            </span>
+                                          )}
+                                          {box.supportingDocument && (
+                                            <span className="font-mono text-[9.5px] text-[#7c7288]">
+                                              {box.supportingDocument}
+                                            </span>
+                                          )}
+                                        </div>
+                                      )}
+                                    </div>
+                                  </motion.div>
                                 )}
-                              </span>
-                              <span className="font-mono text-[10px] text-[#6f6679]">
-                                {box.pdfCoords}
-                              </span>
+                              </AnimatePresence>
                             </li>
                           );
                         })}
@@ -286,7 +413,8 @@ export const HowNirikshanWorks: React.FC<HowNirikshanWorksProps> = ({
                     aria-label="Next step"
                     disabled={activeStep === 6}
                     onClick={() => navigateToStep((activeStep + 1) as WorkflowStepId)}
-                    className="inline-flex items-center gap-1 text-xs font-semibold text-[#7428ea] hover:text-[#5d1fc2] disabled:opacity-30 transition-colors cursor-pointer disabled:cursor-not-allowed"
+                    style={{ color: tone.accent }}
+                    className="inline-flex items-center gap-1 text-xs font-semibold hover:opacity-80 disabled:opacity-30 transition-opacity cursor-pointer disabled:cursor-not-allowed"
                   >
                     <span>Next</span>
                     <ArrowRight className="h-3.5 w-3.5" />

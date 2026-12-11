@@ -21,7 +21,7 @@ describe('HowNirikshanWorks one-step-at-a-time PDF walkthrough', () => {
     expect(screen.getByText('STEP 01 / 06')).toBeInTheDocument();
     expect(screen.getByText('Page 1 / 6')).toBeInTheDocument();
     expect(
-      screen.getByRole('heading', { name: /Document Ingestion & Coordinate Extraction/i }),
+      screen.getByRole('heading', { name: /Maps every PDF word to exact coordinates/i }),
     ).toBeInTheDocument();
 
     // Real extracted text from Page 1 of the PDF
@@ -29,10 +29,10 @@ describe('HowNirikshanWorks one-step-at-a-time PDF walkthrough', () => {
 
     // Confirm other steps are NOT displayed simultaneously
     expect(
-      screen.queryByRole('heading', { name: /Cryptographic Signature & QR Verification/i }),
+      screen.queryByRole('heading', { name: /Verifies digital signatures & issuer QR codes/i }),
     ).not.toBeInTheDocument();
     expect(
-      screen.queryByRole('heading', { name: /Final Scrutiny Report & Explainable Citations/i }),
+      screen.queryByRole('heading', { name: /Generates cited audit reports for officers/i }),
     ).not.toBeInTheDocument();
   });
 
@@ -48,7 +48,7 @@ describe('HowNirikshanWorks one-step-at-a-time PDF walkthrough', () => {
     expect(screen.getByText('Page 6 / 6')).toBeInTheDocument();
     expect(screen.getAllByText(/Verification QR Code/i).length).toBeGreaterThanOrEqual(1);
     expect(
-      screen.queryByRole('heading', { name: /Document Ingestion & Coordinate Extraction/i }),
+      screen.queryByRole('heading', { name: /Maps every PDF word to exact coordinates/i }),
     ).not.toBeInTheDocument();
 
     // Navigate to Step 03 -> Page 2 (Eligibility Requirements)
@@ -74,5 +74,26 @@ describe('HowNirikshanWorks one-step-at-a-time PDF walkthrough', () => {
     });
     expect(screen.getByText('Page 5 / 6')).toBeInTheDocument();
     expect(screen.getAllByText(/Declaration and Confirmation/i).length).toBeGreaterThanOrEqual(1);
+  });
+
+  it('pins a highlight box on click to show its optical zoom loupe and validation check', async () => {
+    const user = userEvent.setup();
+    render(<HowNirikshanWorks />);
+
+    const boxButton = screen.getByRole('button', {
+      name: /Document ID: Document ID AICTE-APH-2024-2027-DOSSIER-01/i,
+    });
+    expect(boxButton).toHaveAttribute('aria-pressed', 'false');
+
+    await user.click(boxButton);
+    expect(boxButton).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByText(/2\.3× LENS/i)).toBeInTheDocument();
+    expect(
+      screen.getAllByText(/Regex & header consistency match against QR payload reference/i).length,
+    ).toBeGreaterThanOrEqual(1);
+
+    // Clicking again unpins it
+    await user.click(boxButton);
+    expect(boxButton).toHaveAttribute('aria-pressed', 'false');
   });
 });
