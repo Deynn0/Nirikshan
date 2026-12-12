@@ -201,15 +201,14 @@ export const HowNirikshanWorks: React.FC<HowNirikshanWorksProps> = ({
       }}
     >
       {/* Anchor targets preserved for landing navbar links */}
-      <span id="cross-check" className="sr-only" aria-hidden="true" />
       <span id="trust-ladder" className="sr-only" aria-hidden="true" />
 
       {/* Sticky Viewport Stage */}
       <div
         className={`${
           reducedMotion
-            ? 'py-14 sm:py-18'
-            : 'sticky top-0 min-h-screen flex items-center py-6 sm:py-10'
+            ? 'pt-20 pb-16 sm:pt-24 sm:pb-20'
+            : 'sticky top-0 min-h-screen flex items-center pt-20 pb-8 sm:pt-24 sm:pb-10'
         }`}
       >
         <div className="mx-auto w-full max-w-[1440px] px-4 sm:px-8 lg:px-12">

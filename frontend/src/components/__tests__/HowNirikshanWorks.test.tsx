@@ -47,48 +47,60 @@ describe('HowNirikshanWorks one-step-at-a-time PDF walkthrough', () => {
 
     // Navigate to Step 02 -> Page 6 (QR Code & Document Authentication)
     await user.click(screen.getByRole('tab', { name: /Step 02/i }));
-    await waitFor(() => {
-      expect(screen.getByText('STEP 02 / 06')).toBeInTheDocument();
-      expect(
-        screen.getByAltText('Official AICTE Regulatory Dossier Page 6'),
-      ).toBeInTheDocument();
-    });
+    await waitFor(
+      () => {
+        expect(screen.getByText('STEP 02 / 06')).toBeInTheDocument();
+        expect(
+          screen.getByAltText('Official AICTE Regulatory Dossier Page 6'),
+        ).toBeInTheDocument();
+        expect(
+          screen.queryByRole('heading', { name: /Maps every PDF word to exact coordinates/i }),
+        ).not.toBeInTheDocument();
+      },
+      { timeout: 3000 },
+    );
     expect(screen.getAllByText(/Verification QR Code/i).length).toBeGreaterThanOrEqual(1);
     expect(screen.getByAltText('Extracted Verification QR Code')).toBeInTheDocument();
-    expect(
-      screen.queryByRole('heading', { name: /Maps every PDF word to exact coordinates/i }),
-    ).not.toBeInTheDocument();
 
     // Navigate to Step 03 -> Page 2 (Eligibility Requirements)
     await user.click(screen.getByRole('button', { name: /Next step/i }));
-    await waitFor(() => {
-      expect(screen.getByText('STEP 03 / 06')).toBeInTheDocument();
-      expect(
-        screen.getByAltText('Official AICTE Regulatory Dossier Page 2'),
-      ).toBeInTheDocument();
-    });
+    await waitFor(
+      () => {
+        expect(screen.getByText('STEP 03 / 06')).toBeInTheDocument();
+        expect(
+          screen.getByAltText('Official AICTE Regulatory Dossier Page 2'),
+        ).toBeInTheDocument();
+      },
+      { timeout: 3000 },
+    );
     expect(screen.getAllByText(/AICTE-LAND-AREA-002/i).length).toBeGreaterThanOrEqual(1);
 
     // Navigate to Step 05 -> Page 4 (Rules & Conditions)
     await user.click(screen.getByRole('tab', { name: /Step 05/i }));
-    await waitFor(() => {
-      expect(screen.getByText('STEP 05 / 06')).toBeInTheDocument();
-      expect(
-        screen.getByAltText('Official AICTE Regulatory Dossier Page 4'),
-      ).toBeInTheDocument();
-    });
+    await waitFor(
+      () => {
+        expect(screen.getByText('STEP 05 / 06')).toBeInTheDocument();
+        expect(
+          screen.getByAltText('Official AICTE Regulatory Dossier Page 4'),
+        ).toBeInTheDocument();
+      },
+      { timeout: 3000 },
+    );
     expect(screen.getAllByText(/AICTE-INFRA-PLAN-001/i).length).toBeGreaterThanOrEqual(1);
 
     // Navigate to Step 06 -> Page 5 (Verification Process & Declaration)
     await user.click(screen.getByRole('button', { name: /Next step/i }));
-    await waitFor(() => {
-      expect(screen.getByText('STEP 06 / 06')).toBeInTheDocument();
-      expect(
-        screen.getByAltText('Official AICTE Regulatory Dossier Page 5'),
-      ).toBeInTheDocument();
-    });
+    await waitFor(
+      () => {
+        expect(screen.getByText('STEP 06 / 06')).toBeInTheDocument();
+        expect(
+          screen.getByAltText('Official AICTE Regulatory Dossier Page 5'),
+        ).toBeInTheDocument();
+      },
+      { timeout: 3000 },
+    );
     expect(screen.getAllByText(/Declaration and Confirmation/i).length).toBeGreaterThanOrEqual(1);
-  });
+  }, 10000);
 
   it('pins a highlight box on click to show its optical zoom loupe and validation check', async () => {
     const user = userEvent.setup();

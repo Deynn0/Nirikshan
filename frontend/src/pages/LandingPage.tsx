@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import React, { useEffect, useState } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { homePath, useSession } from '../auth/session';
 import {
   Users,
@@ -9,10 +9,12 @@ import {
 } from 'lucide-react';
 import { HeroStory } from '../components/landing/HeroStory';
 import { HowNirikshanWorks } from '../components/landing/HowNirikshanWorks';
+import { CrossCheckSection } from '../components/landing/CrossCheckSection';
 import type { WorkflowStepId } from '../components/landing/howItWorksData';
 
 export const LandingPage: React.FC = () => {
   const navigate = useNavigate();
+  const location = useLocation();
   const session = useSession();
   const [workflowStep, setWorkflowStep] = useState<WorkflowStepId>(1);
   const [scrollNonce, setScrollNonce] = useState(0);
@@ -30,14 +32,26 @@ export const LandingPage: React.FC = () => {
     }
   };
 
+  useEffect(() => {
+    const targetId = location.hash.replace(/^#/, '');
+    if (!targetId) return;
+    const timer = window.setTimeout(() => {
+      const el = document.getElementById(targetId);
+      if (el) {
+        el.scrollIntoView({ behavior: 'smooth' });
+      }
+    }, 60);
+    return () => window.clearTimeout(timer);
+  }, [location.hash]);
+
   const jumpToWorkflowStep = (step: WorkflowStepId) => {
     setWorkflowStep(step);
     setScrollNonce((n) => n + 1);
   };
 
   const navbar = (
-    <header className="pt-4 px-4 sm:px-6 w-full flex justify-center">
-      <nav className="w-full max-w-6xl px-7 py-2.5 rounded-full bg-white/75 backdrop-blur-md shadow-[0_4px_24px_rgba(0,0,0,0.06),0_1px_3px_rgba(0,0,0,0.03)] border border-white/85 flex items-center justify-between gap-4">
+    <header className="fixed top-0 inset-x-0 z-50 pt-4 px-4 sm:px-6 w-full flex justify-center pointer-events-none">
+      <nav className="pointer-events-auto w-full max-w-6xl px-7 py-2.5 rounded-full bg-white/80 backdrop-blur-md shadow-[0_4px_24px_rgba(0,0,0,0.06),0_1px_3px_rgba(0,0,0,0.03)] border border-white/85 flex items-center justify-between gap-4">
         <Link to="/" className="flex items-center gap-2 group">
           <svg
             className="w-5 h-5 text-[#7B24E7] group-hover:scale-105 transition-transform"
@@ -64,7 +78,7 @@ export const LandingPage: React.FC = () => {
             How it works
           </button>
           <button
-            onClick={() => jumpToWorkflowStep(4)}
+            onClick={() => scrollToSection('cross-check')}
             className="hover:text-[#7B24E7] transition-colors cursor-pointer"
           >
             Cross-check
@@ -96,14 +110,16 @@ export const LandingPage: React.FC = () => {
 
   return (
     <div className="lp min-h-screen bg-[#fbf8f5] text-stone-900 flex flex-col font-sans selection:bg-purple-200 selection:text-purple-900">
+      {/* Persistent Floating Header across all page scroll */}
+      {navbar}
+
       <HeroStory
-        header={navbar}
         onOpenWorkflow={goToWorkspace}
         onHowItWorks={() => scrollToSection('how-it-works')}
       />
 
       {/* 4. Stat Cards Section (Below the Hero) */}
-      <section id="results" className="py-14 sm:py-16 max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 w-full">
+      <section id="results" className="scroll-mt-20 py-14 sm:py-16 max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 w-full">
         <div className="text-center mb-10">
           <span className="text-xs font-semibold uppercase tracking-wider text-stone-400">
             Measurable Regulatory Integrity
@@ -203,6 +219,9 @@ export const LandingPage: React.FC = () => {
         scrollNonce={scrollNonce}
         onStepChange={setWorkflowStep}
       />
+
+      {/* 6. Scrollable Cross-Check Entity Deduplication Section */}
+      <CrossCheckSection onInspectWorkspace={goToWorkspace} />
 
       {/* Mandatory Footer Disclaimer */}
       <footer className="border-t border-[#DCE6F2] bg-[#F4F7FB] py-6 px-4 text-slate-600">

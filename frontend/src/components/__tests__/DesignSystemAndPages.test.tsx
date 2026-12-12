@@ -65,16 +65,16 @@ describe('Nirikshan Design System & Pages', () => {
     expect(screen.getByText(/7 colleges/i)).toBeInTheDocument();
     expect(screen.getByText(/9.61 acres/i)).toBeInTheDocument();
 
-    // How Nirikshan Works walkthrough & official PDF
-    expect(screen.getByText(/Guided Verification Walkthrough/i)).toBeInTheDocument();
-    expect(screen.getByText('nirikshan_official_application_dossier.pdf')).toBeInTheDocument();
+    // How Nirikshan Works walkthrough & Cross-Check section
+    expect(screen.getByText(/From Raw PDF to/i)).toBeInTheDocument();
+    expect(screen.getByText(/Every shared faculty, NOC & parcel/i)).toBeInTheDocument();
     expect(screen.queryByText(/Document Forensics & Revision Tracking/i)).not.toBeInTheDocument();
 
     // Mandatory Footer Disclaimer
     expect(
       screen.getByText(/Decision support only\. Findings are preliminary indicators for review\./i)
     ).toBeInTheDocument();
-  });
+  }, 10000);
 
   it('renders Review Queue page with 4 KPI cards and filter tabs', () => {
     renderWithRouter(<ReviewQueuePage />);

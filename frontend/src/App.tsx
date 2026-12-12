@@ -107,8 +107,9 @@ export const App: React.FC = () => {
           <AuthProvider>
             <BrowserRouter>
               <Routes>
-                {/* Landing Page */}
+                {/* Landing Page (Cross-check lives in the main scroll section #cross-check) */}
                 <Route path="/" element={<LandingPage />} />
+                <Route path="/cross-check" element={<Navigate to="/#cross-check" replace />} />
 
                 {/* Login Page */}
                 <Route path="/login" element={<LoginPage />} />
