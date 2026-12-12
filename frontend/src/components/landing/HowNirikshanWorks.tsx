@@ -1,6 +1,13 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
-import { ArrowLeft, ArrowRight } from 'lucide-react';
+import {
+  AnimatePresence,
+  motion,
+  useMotionValue,
+  useReducedMotion,
+  useSpring,
+  useTransform,
+} from 'motion/react';
+import { ArrowLeft, ArrowRight, ChevronUp } from 'lucide-react';
 import {
   OFFICIAL_PDF_MANIFEST,
   STEP_TONES,
@@ -8,12 +15,31 @@ import {
   type WorkflowStepId,
 } from './howItWorksData';
 import { SampleRegulatoryPdf } from './SampleRegulatoryPdf';
+import { StepMotionGraphic } from './StepMotionGraphic';
 
 interface HowNirikshanWorksProps {
   activeStep?: WorkflowStepId;
   scrollNonce?: number;
   onStepChange?: (step: WorkflowStepId) => void;
 }
+
+const queueVariants = {
+  enter: (dir: number) => ({
+    opacity: 0,
+    y: dir >= 0 ? 52 : -52,
+    scale: 0.98,
+  }),
+  center: {
+    opacity: 1,
+    y: 0,
+    scale: 1,
+  },
+  exit: (dir: number) => ({
+    opacity: 0,
+    y: dir >= 0 ? -52 : 52,
+    scale: 0.98,
+  }),
+};
 
 export const HowNirikshanWorks: React.FC<HowNirikshanWorksProps> = ({
   activeStep: controlledStep,
@@ -23,6 +49,9 @@ export const HowNirikshanWorks: React.FC<HowNirikshanWorksProps> = ({
   const reducedMotion = !!useReducedMotion();
   const [internalStep, setInternalStep] = useState<WorkflowStepId>(1);
   const activeStep = controlledStep ?? internalStep;
+  const [direction, setDirection] = useState<number>(1);
+  const prevStepRef = useRef<WorkflowStepId>(activeStep);
+
   const [hoveredBoxIndex, setHoveredBoxIndex] = useState<number | null>(null);
   const [pinnedBoxIndex, setPinnedBoxIndex] = useState<number | null>(null);
   const [autoBoxIndex, setAutoBoxIndex] = useState<number>(0);
@@ -30,8 +59,26 @@ export const HowNirikshanWorks: React.FC<HowNirikshanWorksProps> = ({
   const sectionRef = useRef<HTMLElement>(null);
   const programmaticScrollUntilRef = useRef<number>(0);
 
+  // Continuous line-type scroll progress (0..1)
+  const rawProgress = useMotionValue((activeStep - 1) / (WORKFLOW_STEPS.length - 1));
+  const smoothProgress = useSpring(rawProgress, { stiffness: 180, damping: 28, mass: 0.4 });
+  const lineFillHeight = useTransform(smoothProgress, (v) => `${Math.min(100, Math.max(0, v * 100))}%`);
+
+  // Track scroll direction cleanly whenever activeStep changes (controlled or internal)
+  useEffect(() => {
+    if (prevStepRef.current !== activeStep) {
+      setDirection(activeStep >= prevStepRef.current ? 1 : -1);
+      prevStepRef.current = activeStep;
+    }
+    if (typeof window === 'undefined' || performance.now() >= programmaticScrollUntilRef.current) {
+      rawProgress.set((activeStep - 1) / (WORKFLOW_STEPS.length - 1));
+    }
+  }, [activeStep, rawProgress]);
+
   const setActive = useCallback(
     (next: WorkflowStepId) => {
+      setDirection(next >= prevStepRef.current ? 1 : -1);
+      prevStepRef.current = next;
       setHoveredBoxIndex(null);
       setPinnedBoxIndex(null);
       setAutoBoxIndex(0);
@@ -44,7 +91,7 @@ export const HowNirikshanWorks: React.FC<HowNirikshanWorksProps> = ({
     [onStepChange],
   );
 
-  // One-step-at-a-time scroll progress driver
+  // Continuous scroll-linked step & line driver
   useEffect(() => {
     if (reducedMotion || typeof window === 'undefined') return;
 
@@ -60,6 +107,8 @@ export const HowNirikshanWorks: React.FC<HowNirikshanWorksProps> = ({
       if (scrollable <= 0) return;
 
       const progress = Math.min(1, Math.max(0, -rect.top / scrollable));
+      rawProgress.set(progress);
+
       const idx = Math.min(5, Math.floor(progress * WORKFLOW_STEPS.length));
       const nextStep = (idx + 1) as WorkflowStepId;
       if (nextStep !== activeStep) {
@@ -78,11 +127,12 @@ export const HowNirikshanWorks: React.FC<HowNirikshanWorksProps> = ({
       window.removeEventListener('scroll', onScroll);
       if (rafId) window.cancelAnimationFrame(rafId);
     };
-  }, [activeStep, reducedMotion, setActive]);
+  }, [activeStep, rawProgress, reducedMotion, setActive]);
 
   const navigateToStep = useCallback(
     (targetStep: WorkflowStepId) => {
       setActive(targetStep);
+      rawProgress.set((targetStep - 1) / (WORKFLOW_STEPS.length - 1));
       if (reducedMotion || typeof window === 'undefined') return;
 
       const el = sectionRef.current;
@@ -97,7 +147,7 @@ export const HowNirikshanWorks: React.FC<HowNirikshanWorksProps> = ({
       programmaticScrollUntilRef.current = performance.now() + 800;
       window.scrollTo({ top: targetY, behavior: 'smooth' });
     },
-    [reducedMotion, setActive],
+    [rawProgress, reducedMotion, setActive],
   );
 
   // Scroll cleanly to requested step when triggered from LandingPage navbar
@@ -108,11 +158,13 @@ export const HowNirikshanWorks: React.FC<HowNirikshanWorksProps> = ({
   }, [scrollNonce, controlledStep, navigateToStep]);
 
   const currentStep = WORKFLOW_STEPS[activeStep - 1] ?? WORKFLOW_STEPS[0];
+  const prevStepItem = activeStep > 1 ? WORKFLOW_STEPS[activeStep - 2] : null;
+  const nextStepItem = activeStep < WORKFLOW_STEPS.length ? WORKFLOW_STEPS[activeStep] : null;
   const tone = STEP_TONES[currentStep.highlightColor];
   const stepManifest = OFFICIAL_PDF_MANIFEST.stepHighlights[String(currentStep.id)];
   const highlightBoxes = stepManifest?.fields ?? [];
 
-  // Auto-cycle spotlight across extracted fields when idle so the PDF feels alive
+  // Auto-cycle focus across pulled-out left cards when idle
   useEffect(() => {
     if (
       reducedMotion ||
@@ -129,7 +181,9 @@ export const HowNirikshanWorks: React.FC<HowNirikshanWorksProps> = ({
   }, [activeStep, highlightBoxes.length, hoveredBoxIndex, pinnedBoxIndex, reducedMotion]);
 
   const activeBoxIndex =
-    hoveredBoxIndex ?? pinnedBoxIndex ?? (highlightBoxes.length > 0 ? autoBoxIndex % highlightBoxes.length : null);
+    hoveredBoxIndex ??
+    pinnedBoxIndex ??
+    (highlightBoxes.length > 0 ? autoBoxIndex % highlightBoxes.length : null);
 
   const togglePinBox = useCallback((idx: number) => {
     setPinnedBoxIndex((prev) => (prev === idx ? null : idx));
@@ -143,59 +197,112 @@ export const HowNirikshanWorks: React.FC<HowNirikshanWorksProps> = ({
       className="relative w-full border-y border-[#ece4e5]"
       style={{
         height: reducedMotion ? 'auto' : '380vh',
-        background:
-          'radial-gradient(55% 45% at 18% 18%, rgba(116, 40, 234, 0.045) 0%, transparent 70%), radial-gradient(45% 40% at 86% 80%, rgba(255, 225, 201, 0.24) 0%, transparent 70%), #fbf8f5',
+        backgroundColor: '#fbf8f5',
       }}
     >
       {/* Anchor targets preserved for landing navbar links */}
       <span id="cross-check" className="sr-only" aria-hidden="true" />
       <span id="trust-ladder" className="sr-only" aria-hidden="true" />
 
-      {/* Sticky Viewport Stage: displays exactly ONE active step alongside the real PDF */}
+      {/* Sticky Viewport Stage */}
       <div
         className={`${
-          reducedMotion ? 'py-16 sm:py-20' : 'sticky top-0 min-h-screen flex items-center py-10 sm:py-14'
+          reducedMotion
+            ? 'py-14 sm:py-18'
+            : 'sticky top-0 min-h-screen flex items-center py-6 sm:py-10'
         }`}
       >
-        <div className="mx-auto w-full max-w-6xl px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
-            {/* LEFT: Actual Rendered PDF Viewer & Real Bounding Highlights */}
-            <div className="lg:col-span-6 order-2 lg:order-1">
-              <SampleRegulatoryPdf
-                step={currentStep}
-                activeBoxIndex={activeBoxIndex}
-                pinnedBoxIndex={pinnedBoxIndex}
-                hoveredBoxIndex={hoveredBoxIndex}
-                onHoverBox={setHoveredBoxIndex}
-                onTogglePinBox={togglePinBox}
-                reducedMotion={reducedMotion}
-              />
-            </div>
+        <div className="mx-auto w-full max-w-[1440px] px-4 sm:px-8 lg:px-12">
+          {/* Editorial Walkthrough Section Heading */}
+          <div className="mb-6 sm:mb-8 max-w-3xl">
+            <span
+              style={{ backgroundColor: tone.surface, color: tone.dark }}
+              className="inline-flex items-center gap-1.5 rounded-full px-3.5 py-1 font-mono text-[11px] font-bold uppercase tracking-[0.14em]"
+            >
+              How Nirikshan Works
+            </span>
+            <h2
+              id="how-nirikshan-works-heading"
+              className="mt-2.5 font-display text-3xl sm:text-[42px] lg:text-[44px] font-extrabold leading-[1.08] tracking-[-0.032em] text-[#1c1622]"
+            >
+              From Raw PDF to{' '}
+              <span style={{ color: tone.accent }}>Verified Proof</span>
+            </h2>
+            <p className="mt-2 text-sm sm:text-base text-[#5c5468]">
+              Six deterministic verification stages, extracted live from the document.
+            </p>
+          </div>
 
-            {/* RIGHT: Clean, Boxless, Single-Step Narrative + Extracted PDF Content */}
-            <div className="lg:col-span-6 order-1 lg:order-2 flex flex-col justify-center">
-              {/* Section Eyebrow */}
-              <div className="mb-4">
-                <p
-                  style={{ color: tone.accent }}
-                  className="text-[11px] font-bold uppercase tracking-[0.16em] transition-colors duration-300"
-                >
-                  How Nirikshan Works
-                </p>
-                <h2
-                  id="how-nirikshan-works-heading"
-                  className="mt-1 font-display text-2xl sm:text-3xl font-extrabold tracking-[-0.03em] text-[#1c1622]"
-                >
-                  Guided Verification Walkthrough
-                </h2>
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-14 items-center">
+            {/* LEFT: Localized Purple/Peach Gradient Backdrop + Dynamic Pulled-Out Highlights + Clean PDF */}
+            <div className="relative lg:col-span-7 order-2 lg:order-1">
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute -inset-x-4 -inset-y-5 sm:-inset-x-7 sm:-inset-y-7 rounded-[40px] overflow-hidden"
+                style={{
+                  background:
+                    'linear-gradient(132deg, rgba(235, 224, 255, 0.85) 0%, rgba(245, 238, 255, 0.68) 48%, rgba(255, 225, 201, 0.72) 100%)',
+                  boxShadow: 'inset 0 1px 0 rgba(255, 255, 255, 0.85)',
+                }}
+              >
+                <div
+                  className="absolute -top-16 -left-12 h-64 w-64 rounded-full blur-3xl opacity-60"
+                  style={{ background: 'rgba(139, 61, 255, 0.22)' }}
+                />
+                <div
+                  className="absolute -bottom-16 -right-10 h-64 w-64 rounded-full blur-3xl opacity-70"
+                  style={{ background: 'rgba(255, 196, 158, 0.36)' }}
+                />
+                <div
+                  className="absolute inset-0 opacity-[0.22]"
+                  style={{
+                    backgroundImage:
+                      'radial-gradient(rgba(116, 40, 234, 0.30) 1px, transparent 1px)',
+                    backgroundSize: '18px 18px',
+                  }}
+                />
               </div>
 
-              {/* Minimal Hairline Progress Indicator (No cards or boxes) */}
+              <div className="relative z-10">
+                <SampleRegulatoryPdf
+                  step={currentStep}
+                  activeBoxIndex={activeBoxIndex}
+                  pinnedBoxIndex={pinnedBoxIndex}
+                  hoveredBoxIndex={hoveredBoxIndex}
+                  onHoverBox={setHoveredBoxIndex}
+                  onTogglePinBox={togglePinBox}
+                  reducedMotion={reducedMotion}
+                />
+              </div>
+            </div>
+
+            {/* RIGHT: Continuous Line-Type Scroll + Down-to-Upper Scroll Queue */}
+            <div className="lg:col-span-5 order-1 lg:order-2 flex items-stretch gap-5 sm:gap-6">
+              {/* Continuous Vertical Line-Type Scroll Rail (no segmented slot boxes) */}
               <div
-                className="mb-6 flex items-center gap-2"
+                className="relative flex w-6 shrink-0 flex-col items-center justify-between py-3"
                 role="tablist"
                 aria-label="Verification walkthrough steps"
               >
+                {/* Continuous Hairline Track */}
+                <span
+                  aria-hidden="true"
+                  className="absolute top-4 bottom-4 left-1/2 -translate-x-1/2 w-[2px] rounded-full bg-[#e5dcef]"
+                />
+                {/* Continuous Animated Purple Fill Line */}
+                <div
+                  aria-hidden="true"
+                  className="absolute top-4 bottom-4 left-1/2 -translate-x-1/2 w-[2px] overflow-hidden rounded-full"
+                >
+                  <motion.span
+                    style={{
+                      height: lineFillHeight,
+                      backgroundColor: tone.accent,
+                    }}
+                    className="block w-full rounded-full"
+                  />
+                </div>
+
                 {WORKFLOW_STEPS.map((s) => {
                   const isActive = s.id === activeStep;
                   const isPassed = s.id < activeStep;
@@ -207,203 +314,141 @@ export const HowNirikshanWorks: React.FC<HowNirikshanWorksProps> = ({
                       aria-selected={isActive}
                       aria-label={`Step ${s.code}: ${s.shortTitle}`}
                       onClick={() => navigateToStep(s.id)}
-                      className="group flex flex-1 flex-col gap-1.5 py-1 text-left cursor-pointer focus:outline-none"
+                      className="group relative z-10 flex h-5 w-5 items-center justify-center cursor-pointer focus:outline-none"
                     >
                       <span
-                        style={
+                        style={{
+                          backgroundColor:
+                            isActive || isPassed ? tone.accent : '#ffffff',
+                          borderColor:
+                            isActive || isPassed ? tone.accent : '#cfc2df',
+                          boxShadow: isActive ? `0 0 0 4px ${tone.ring}` : 'none',
+                        }}
+                        className={`block rounded-full border-[1.5px] transition-all duration-200 ${
                           isActive
-                            ? { backgroundColor: tone.accent }
-                            : isPassed
-                              ? { backgroundColor: 'rgba(15, 138, 75, 0.65)' }
-                              : undefined
-                        }
-                        className={`h-1 w-full rounded-full transition-all duration-300 ${
-                          isActive || isPassed ? '' : 'bg-[#e3dce8] group-hover:bg-[#cbb8f5]'
+                            ? 'h-3 w-3'
+                            : 'h-2 w-2 group-hover:scale-125 group-hover:border-[#7428ea]'
                         }`}
                       />
-                      <span
-                        style={
-                          isActive
-                            ? { color: tone.accent }
-                            : isPassed
-                              ? { color: '#0f8a4b' }
-                              : undefined
-                        }
-                        className={`font-mono text-[10px] font-bold transition-colors ${
-                          isActive || isPassed ? '' : 'text-[#7c7387] group-hover:text-[#1c1622]'
-                        }`}
-                      >
-                        {s.code}
-                      </span>
                     </button>
                   );
                 })}
               </div>
 
-              {/* Exactly ONE Active Step Visible at a Time */}
-              <div className="min-h-[220px] sm:min-h-[240px]">
-                <AnimatePresence mode="wait">
-                  <motion.div
-                    key={currentStep.id}
-                    initial={reducedMotion ? false : { opacity: 0, y: 14 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={reducedMotion ? undefined : { opacity: 0, y: -12 }}
-                    transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
-                    className="space-y-3.5"
-                  >
-                    <div className="flex items-center gap-2.5 text-xs font-mono font-semibold text-[#6f6679]">
-                      <span
-                        style={{ backgroundColor: tone.surface, color: tone.dark }}
-                        className="rounded-full px-2.5 py-0.5 text-[11px] font-bold"
+              {/* Vertical Down-to-Upper Scroll Queue */}
+              <div className="flex-1 min-w-0 flex flex-col justify-between">
+                {/* Passed Step Peeking Above (scrolled up out of center) */}
+                <div className="min-h-[28px] mb-2.5">
+                  <AnimatePresence mode="wait">
+                    {prevStepItem && (
+                      <motion.button
+                        key={`prev-q-${prevStepItem.id}`}
+                        type="button"
+                        initial={reducedMotion ? false : { opacity: 0, y: 8 }}
+                        animate={{ opacity: 0.58, y: 0 }}
+                        exit={reducedMotion ? undefined : { opacity: 0, y: -8 }}
+                        whileHover={{ opacity: 0.95 }}
+                        transition={{ duration: 0.2 }}
+                        onClick={() => navigateToStep(prevStepItem.id)}
+                        className="inline-flex items-center gap-2 font-mono text-[11px] font-semibold text-[#6f6679] cursor-pointer focus:outline-none"
                       >
-                        STEP {currentStep.code} / 06
-                      </span>
-                      <span aria-hidden="true">·</span>
-                      <span>{currentStep.shortTitle}</span>
-                    </div>
-
-                    <h3 className="font-display text-2xl sm:text-[27px] font-extrabold leading-[1.15] tracking-[-0.025em] text-[#1c1622]">
-                      {currentStep.title}
-                    </h3>
-
-                    <p className="text-[13.5px] leading-snug text-[#5c5468]">
-                      {currentStep.summary}
-                    </p>
-
-                    {/* Clean Card for Extracted PDF Highlights */}
-                    <div className="mt-1 rounded-2xl border border-[#ebe4f0] bg-white/95 shadow-[0_8px_28px_rgba(28,22,34,0.04)] overflow-hidden">
-                      <div className="flex items-center justify-between border-b border-[#f2ecf6] px-4 py-2 bg-[#fcfbfe]">
-                        <span className="inline-flex items-center gap-2 text-[10.5px] font-bold uppercase tracking-[0.12em] text-[#6f6679]">
-                          <span
-                            className="h-2 w-2 rounded-full"
-                            style={{ backgroundColor: tone.accent }}
-                          />
-                          Highlighted From PDF · Page {stepManifest?.page ?? 1}
+                        <span
+                          style={{ backgroundColor: tone.accent }}
+                          className="h-1.5 w-1.5 rounded-full opacity-60"
+                        />
+                        <span>
+                          {prevStepItem.code} · {prevStepItem.shortTitle}
                         </span>
-                        <span className="font-mono text-[10px] text-[#8a8096]">
-                          {pinnedBoxIndex !== null ? 'Pinned' : 'Hover or click'}
+                      </motion.button>
+                    )}
+                  </AnimatePresence>
+                </div>
+
+                {/* Active Step Viewport (rolls up smoothly from bottom to top) */}
+                <div className="relative overflow-hidden py-1 min-h-[255px] sm:min-h-[275px]">
+                  <AnimatePresence mode="popLayout" custom={direction} initial={false}>
+                    <motion.div
+                      key={currentStep.id}
+                      custom={direction}
+                      variants={reducedMotion ? undefined : queueVariants}
+                      initial="enter"
+                      animate="center"
+                      exit="exit"
+                      transition={{ duration: 0.34, ease: [0.22, 1, 0.36, 1] }}
+                      className="space-y-4"
+                    >
+                      <div className="flex items-center gap-2.5 text-xs font-mono font-semibold text-[#6f6679]">
+                        <span
+                          style={{ backgroundColor: tone.surface, color: tone.dark }}
+                          className="rounded-full px-3 py-1 text-[11.5px] font-bold"
+                        >
+                          STEP {currentStep.code} / 06
                         </span>
+                        <span aria-hidden="true">·</span>
+                        <span>{currentStep.shortTitle}</span>
                       </div>
 
-                      <ul className="divide-y divide-[#f3eef7]">
-                        {highlightBoxes.map((box, idx) => {
-                          const isHovered = hoveredBoxIndex === idx;
-                          const isPinned = pinnedBoxIndex === idx;
-                          const isFocused = activeBoxIndex === idx;
-                          const showDetail = isHovered || isPinned;
-                          return (
-                            <li
-                              key={`${currentStep.id}-${box.pdfCoords}-${idx}`}
-                              onMouseEnter={() => setHoveredBoxIndex(idx)}
-                              onMouseLeave={() => setHoveredBoxIndex(null)}
-                              onClick={() => togglePinBox(idx)}
-                              style={isFocused ? { backgroundColor: `${tone.surface}99` } : undefined}
-                              className="relative px-4 py-2.5 transition-colors duration-200 cursor-pointer hover:bg-[#faf8fc]"
-                            >
-                              {isFocused && (
-                                <motion.span
-                                  layoutId={`active-field-pill-${currentStep.id}`}
-                                  aria-hidden="true"
-                                  style={{ backgroundColor: tone.accent }}
-                                  className="absolute left-0 top-0 bottom-0 w-[3px]"
-                                  transition={{ type: 'spring', stiffness: 360, damping: 30 }}
-                                />
-                              )}
-                              <div className="flex items-center justify-between gap-3">
-                                <div className="flex items-center gap-2.5 min-w-0">
-                                  <span
-                                    style={
-                                      isFocused
-                                        ? {
-                                            backgroundColor: tone.accent,
-                                            color: '#ffffff',
-                                            borderColor: tone.accent,
-                                          }
-                                        : {
-                                            backgroundColor: tone.surface,
-                                            color: tone.dark,
-                                            borderColor: `${tone.accent}33`,
-                                          }
-                                    }
-                                    className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full border font-mono text-[10px] font-bold transition-colors"
-                                  >
-                                    {idx + 1}
-                                  </span>
-                                  <div className="min-w-0 text-xs leading-snug">
-                                    <span className="font-semibold text-[#1c1622] mr-1.5">
-                                      {box.fieldName ?? box.label}:
-                                    </span>
-                                    <span className="text-[#4a4252]">{box.text}</span>
-                                  </div>
-                                </div>
+                      <h3 className="font-display text-2xl sm:text-[32px] lg:text-[34px] font-extrabold leading-[1.13] tracking-[-0.028em] text-[#1c1622]">
+                        {currentStep.title}
+                      </h3>
 
-                                <span
-                                  style={isFocused ? { color: tone.dark } : undefined}
-                                  className="hidden sm:inline-block shrink-0 font-mono text-[10px] text-[#8d8399]"
-                                >
-                                  {isPinned ? 'PINNED · ' : ''}
-                                  {box.pdfCoords}
-                                </span>
-                              </div>
+                      <p className="text-sm sm:text-[15px] leading-relaxed text-[#5c5468]">
+                        {currentStep.summary}
+                      </p>
 
-                              <AnimatePresence initial={false}>
-                                {showDetail && (box.requirement || box.validation || box.supportingDocument) && (
-                                  <motion.div
-                                    initial={reducedMotion ? false : { opacity: 0, height: 0 }}
-                                    animate={{ opacity: 1, height: 'auto' }}
-                                    exit={reducedMotion ? undefined : { opacity: 0, height: 0 }}
-                                    transition={{ duration: 0.2 }}
-                                    className="overflow-hidden"
-                                  >
-                                    <div className="mt-2 ml-7.5 pl-3 border-l border-[#e6deee] space-y-1 text-[11px] text-[#4a4252]">
-                                      {box.requirement && (
-                                        <p className="leading-snug text-[#4a4252]">
-                                          {box.requirement}
-                                        </p>
-                                      )}
-                                      {(box.validation || box.supportingDocument) && (
-                                        <div className="flex flex-wrap items-center justify-between gap-2 text-[10px]">
-                                          {box.validation && (
-                                            <span>
-                                              <strong style={{ color: tone.dark }} className="font-semibold">
-                                                Check:
-                                              </strong>{' '}
-                                              {box.validation}
-                                            </span>
-                                          )}
-                                          {box.supportingDocument && (
-                                            <span className="font-mono text-[9.5px] text-[#7c7288]">
-                                              {box.supportingDocument}
-                                            </span>
-                                          )}
-                                        </div>
-                                      )}
-                                    </div>
-                                  </motion.div>
-                                )}
-                              </AnimatePresence>
-                            </li>
-                          );
-                        })}
-                      </ul>
-                    </div>
-                  </motion.div>
-                </AnimatePresence>
-              </div>
+                      <div className="pt-1.5">
+                        <StepMotionGraphic
+                          stepId={currentStep.id}
+                          tone={tone}
+                          reducedMotion={reducedMotion}
+                        />
+                      </div>
+                    </motion.div>
+                  </AnimatePresence>
+                </div>
 
-              {/* Minimal Navigation Footer (No heavy boxes) */}
-              <div className="mt-6 pt-4 border-t border-[#ece4e5] flex items-center justify-between gap-4">
-                <span className="text-xs text-[#6f6679]">
-                  {reducedMotion ? 'Select a step to inspect' : 'Scroll to continue walkthrough'}
-                </span>
+                {/* Next Step Queued Below (ready to scroll up into focus) */}
+                <div className="mt-4 min-h-[48px]">
+                  <AnimatePresence mode="wait">
+                    {nextStepItem && (
+                      <motion.button
+                        key={`next-q-${nextStepItem.id}`}
+                        type="button"
+                        initial={reducedMotion ? false : { opacity: 0, y: 14 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={reducedMotion ? undefined : { opacity: 0, y: -12 }}
+                        transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
+                        onClick={() => navigateToStep(nextStepItem.id)}
+                        className="group flex w-full items-center justify-between gap-3 rounded-xl border border-dashed border-[#dfd4ec] bg-white/65 px-4 py-2.5 text-left transition-all hover:border-[#b794f6] hover:bg-white cursor-pointer focus:outline-none"
+                      >
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <span
+                            style={{ backgroundColor: tone.surface, color: tone.dark }}
+                            className="rounded-md px-2 py-0.5 font-mono text-[10px] font-bold"
+                          >
+                            NEXT · {nextStepItem.code}
+                          </span>
+                          <span className="truncate text-[13px] font-semibold text-[#4a4252] group-hover:text-[#1c1622]">
+                            {nextStepItem.shortTitle}
+                          </span>
+                        </div>
+                        <ChevronUp
+                          style={{ color: tone.accent }}
+                          className="h-4 w-4 shrink-0 opacity-65 transition-transform group-hover:-translate-y-0.5 group-hover:opacity-100"
+                        />
+                      </motion.button>
+                    )}
+                  </AnimatePresence>
+                </div>
 
-                <div className="flex items-center gap-4">
+                {/* Clean Step Controls */}
+                <div className="mt-5 flex items-center justify-end gap-2.5">
                   <button
                     type="button"
                     aria-label="Previous step"
                     disabled={activeStep === 1}
                     onClick={() => navigateToStep((activeStep - 1) as WorkflowStepId)}
-                    className="inline-flex items-center gap-1 text-xs font-semibold text-[#4a4252] hover:text-[#7428ea] disabled:opacity-30 transition-colors cursor-pointer disabled:cursor-not-allowed"
+                    className="inline-flex items-center gap-1.5 rounded-full border border-[#e6deec] bg-white px-4 py-2 text-[13px] font-semibold text-[#4a4252] hover:border-[#cbb8f5] hover:text-[#1c1622] disabled:opacity-35 transition-all cursor-pointer disabled:cursor-not-allowed"
                   >
                     <ArrowLeft className="h-3.5 w-3.5" />
                     <span>Prev</span>
@@ -413,8 +458,8 @@ export const HowNirikshanWorks: React.FC<HowNirikshanWorksProps> = ({
                     aria-label="Next step"
                     disabled={activeStep === 6}
                     onClick={() => navigateToStep((activeStep + 1) as WorkflowStepId)}
-                    style={{ color: tone.accent }}
-                    className="inline-flex items-center gap-1 text-xs font-semibold hover:opacity-80 disabled:opacity-30 transition-opacity cursor-pointer disabled:cursor-not-allowed"
+                    style={{ backgroundColor: tone.accent }}
+                    className="inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-[13px] font-semibold text-white shadow-xs hover:opacity-90 disabled:opacity-35 transition-opacity cursor-pointer disabled:cursor-not-allowed"
                   >
                     <span>Next</span>
                     <ArrowRight className="h-3.5 w-3.5" />

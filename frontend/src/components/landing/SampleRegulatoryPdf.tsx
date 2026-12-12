@@ -1,4 +1,11 @@
-import React, { useCallback, useMemo, useRef, useState } from 'react';
+import React, {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import {
   AnimatePresence,
   motion,
@@ -7,10 +14,7 @@ import {
   useSpring,
 } from 'motion/react';
 import {
-  ExternalLink,
-  FileText,
   Pin,
-  ScanLine,
   ShieldCheck,
   Sparkles,
 } from 'lucide-react';
@@ -29,6 +33,11 @@ interface SampleRegulatoryPdfProps {
   onHoverBox: (index: number | null) => void;
   onTogglePinBox: (index: number) => void;
   reducedMotion: boolean;
+}
+
+interface ConnectorCoord {
+  cardY: number; // 0-100 percentage within bridge SVG
+  pdfY: number;  // 0-100 percentage within bridge SVG
 }
 
 export const SampleRegulatoryPdf: React.FC<SampleRegulatoryPdfProps> = ({
@@ -50,10 +59,71 @@ export const SampleRegulatoryPdf: React.FC<SampleRegulatoryPdfProps> = ({
 
   const focusedIdx = activeBoxIndex !== null && boxes[activeBoxIndex] ? activeBoxIndex : 0;
   const focusedBox = boxes[focusedIdx] ?? null;
-  const isUserInspecting = hoveredBoxIndex !== null || pinnedBoxIndex !== null;
 
-  // Subtle 3D paper tilt & cursor sheen (no React re-renders on pointer move)
-  const sheetRef = useRef<HTMLDivElement>(null);
+  // Refs for measuring exact connector geometry between left pulled-out cards & PDF rows
+  const stageRef = useRef<HTMLDivElement>(null);
+  const pdfBoxRef = useRef<HTMLDivElement>(null);
+  const cardRefs = useRef<(HTMLButtonElement | null)[]>([]);
+  const [connectors, setConnectors] = useState<ConnectorCoord[]>([]);
+
+  const measureConnectors = useCallback(() => {
+    const stageEl = stageRef.current;
+    const pdfEl = pdfBoxRef.current;
+    if (!stageEl || !pdfEl || boxes.length === 0) return;
+
+    const stageRect = stageEl.getBoundingClientRect();
+    const pdfRect = pdfEl.getBoundingClientRect();
+    if (!stageRect.height || !pdfRect.height) {
+      // Fallback before layout (e.g. jsdom / SSR)
+      setConnectors(
+        boxes.map((b, idx) => ({
+          cardY: ((idx + 0.5) / boxes.length) * 100,
+          pdfY: b.y + b.h * 0.5,
+        })),
+      );
+      return;
+    }
+
+    const next = boxes.map((box, idx) => {
+      const cardEl = cardRefs.current[idx];
+      const pdfTargetPx =
+        pdfRect.top - stageRect.top + ((box.y + box.h * 0.5) / 100) * pdfRect.height;
+      const pdfY = Math.min(96, Math.max(4, (pdfTargetPx / stageRect.height) * 100));
+
+      let cardY = ((idx + 0.5) / boxes.length) * 100;
+      if (cardEl) {
+        const cardRect = cardEl.getBoundingClientRect();
+        if (cardRect.height > 0) {
+          const cardCenterPx = cardRect.top - stageRect.top + cardRect.height / 2;
+          cardY = Math.min(96, Math.max(4, (cardCenterPx / stageRect.height) * 100));
+        }
+      }
+      return { cardY, pdfY };
+    });
+
+    setConnectors(next);
+  }, [boxes]);
+
+  useLayoutEffect(() => {
+    measureConnectors();
+  }, [measureConnectors, activePageNum, focusedIdx, hoveredBoxIndex, pinnedBoxIndex]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const onResize = () => measureConnectors();
+    window.addEventListener('resize', onResize);
+    let ro: ResizeObserver | null = null;
+    if (typeof ResizeObserver !== 'undefined' && stageRef.current) {
+      ro = new ResizeObserver(() => measureConnectors());
+      ro.observe(stageRef.current);
+    }
+    return () => {
+      window.removeEventListener('resize', onResize);
+      ro?.disconnect();
+    };
+  }, [measureConnectors]);
+
+  // Subtle 3D paper tilt & cursor sheen on the clean PDF sheet
   const [sheetHover, setSheetHover] = useState(false);
   const rawTiltX = useMotionValue(0);
   const rawTiltY = useMotionValue(0);
@@ -64,18 +134,17 @@ export const SampleRegulatoryPdf: React.FC<SampleRegulatoryPdfProps> = ({
   const rotateY = useSpring(rawTiltY, { stiffness: 220, damping: 24, mass: 0.5 });
   const glareX = useSpring(rawGlareX, { stiffness: 180, damping: 26 });
   const glareY = useSpring(rawGlareY, { stiffness: 180, damping: 26 });
-
-  const glareBg = useMotionTemplate`radial-gradient(280px circle at ${glareX}% ${glareY}%, rgba(255,255,255,0.28), transparent 70%)`;
+  const glareBg = useMotionTemplate`radial-gradient(280px circle at ${glareX}% ${glareY}%, rgba(255,255,255,0.32), transparent 70%)`;
 
   const handlePointerMove = useCallback(
     (e: React.PointerEvent<HTMLDivElement>) => {
-      if (reducedMotion || !sheetRef.current) return;
-      const rect = sheetRef.current.getBoundingClientRect();
+      if (reducedMotion || !pdfBoxRef.current) return;
+      const rect = pdfBoxRef.current.getBoundingClientRect();
       if (!rect.width || !rect.height) return;
       const nx = (e.clientX - rect.left) / rect.width;
       const ny = (e.clientY - rect.top) / rect.height;
-      rawTiltX.set((0.5 - ny) * 2.6);
-      rawTiltY.set((nx - 0.5) * 3.0);
+      rawTiltX.set((0.5 - ny) * 2.8);
+      rawTiltY.set((nx - 0.5) * 3.2);
       rawGlareX.set(nx * 100);
       rawGlareY.set(ny * 100);
     },
@@ -88,351 +157,410 @@ export const SampleRegulatoryPdf: React.FC<SampleRegulatoryPdfProps> = ({
     rawTiltY.set(0);
   }, [rawTiltX, rawTiltY]);
 
-  // Subtle curved SVG tether along the right margin linking extracted boxes
-  const tetherPath = useMemo(() => {
-    if (boxes.length < 2) return '';
-    const pts = boxes.map((b) => ({
-      rx: Math.min(95, b.x + b.w + 1.5),
-      cy: b.y + b.h * 0.5,
-    }));
-    let d = `M ${pts[0].rx.toFixed(2)} ${pts[0].cy.toFixed(2)}`;
-    for (let i = 1; i < pts.length; i++) {
-      const prev = pts[i - 1];
-      const curr = pts[i];
-      const ctrlX = Math.min(96, Math.max(prev.rx, curr.rx) + 5);
-      const ctrlY = (prev.cy + curr.cy) / 2;
-      d += ` Q ${ctrlX.toFixed(2)} ${ctrlY.toFixed(2)} ${curr.rx.toFixed(2)} ${curr.cy.toFixed(2)}`;
-    }
-    return d;
-  }, [boxes]);
+  const fallbackConnectors = useMemo<ConnectorCoord[]>(
+    () =>
+      boxes.map((b, idx) => ({
+        cardY: ((idx + 0.5) / Math.max(1, boxes.length)) * 100,
+        pdfY: b.y + b.h * 0.5,
+      })),
+    [boxes],
+  );
 
-  const lensCrop = useMemo(() => {
-    if (!focusedBox) return null;
-    return {
-      cropX: Math.min(96, Math.max(4, focusedBox.x + focusedBox.w / 2)),
-      cropY: Math.min(96, Math.max(4, focusedBox.y + focusedBox.h / 2)),
-    };
-  }, [focusedBox]);
+  const activeConnectors = connectors.length === boxes.length ? connectors : fallbackConnectors;
 
   return (
-    <div className="w-full max-w-[500px] mx-auto select-none">
-      {/* Crisp File Meta Strip */}
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-2 px-1">
-        <div className="flex items-center gap-2 min-w-0">
-          <span
-            className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md"
-            style={{ backgroundColor: tone.surface, color: tone.dark }}
-          >
-            <FileText className="h-3 w-3" />
-          </span>
-          <span className="truncate font-mono text-[11px] font-semibold text-[#1c1622]">
-            {OFFICIAL_PDF_MANIFEST.fileName}
-          </span>
-        </div>
-        <div className="flex items-center gap-3">
-          <span className="hidden sm:inline-flex items-center gap-1 font-mono text-[10px] text-[#6f6679]">
-            <ScanLine className="h-3 w-3" style={{ color: tone.accent }} />
-            <span>{pinnedBoxIndex !== null ? 'Pinned' : 'Hover or click field'}</span>
-          </span>
-          <span className="font-mono text-[11px] font-semibold text-[#6f6679]">
-            Page {activePageNum} / {OFFICIAL_PDF_MANIFEST.pageCount}
-          </span>
-          <a
-            href={OFFICIAL_PDF_MANIFEST.pdfUrl}
-            target="_blank"
-            rel="noreferrer"
-            style={{ color: tone.accent }}
-            className="inline-flex items-center gap-1 text-[11px] font-semibold hover:opacity-80 transition-opacity"
-          >
-            <span>Open PDF</span>
-            <ExternalLink className="h-3 w-3" />
-          </a>
-        </div>
-      </div>
-
-      {/* Perspective Wrapper for Tactile 3D Paper Sheet */}
-      <div style={{ perspective: 1100 }}>
-        <motion.div
-          ref={sheetRef}
-          onPointerEnter={() => setSheetHover(true)}
-          onPointerMove={handlePointerMove}
-          onPointerLeave={handlePointerLeave}
-          style={
-            reducedMotion
-              ? { aspectRatio: `${pageEntry.widthPx} / ${pageEntry.heightPx}` }
-              : {
-                  aspectRatio: `${pageEntry.widthPx} / ${pageEntry.heightPx}`,
-                  rotateX,
-                  rotateY,
-                  transformStyle: 'preserve-3d',
-                }
-          }
-          className="relative rounded-2xl bg-white shadow-[0_20px_50px_rgba(28,22,34,0.09),0_2px_10px_rgba(28,22,34,0.04)] ring-1 ring-[#1c1622]/8 overflow-hidden"
-        >
+    <div className="w-full mx-auto select-none">
+      {/* Stage: [Left Pulled-Out Highlights] + [Curved SVG Tether Bridge] + [Clean Unobstructed PDF] */}
+      <div
+        ref={stageRef}
+        className="relative flex flex-col-reverse sm:flex-row sm:items-center gap-3 sm:gap-0"
+      >
+        {/* LEFT RAIL: Highlighted Parts Dynamically Pulled Out From the PDF */}
+        <div className="relative z-20 flex w-full sm:w-[240px] md:w-[265px] lg:w-[285px] shrink-0 flex-col justify-center gap-3.5">
           <AnimatePresence mode="wait">
             <motion.div
-              key={activePageNum}
-              initial={reducedMotion ? false : { opacity: 0, y: 14, scale: 0.99 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={reducedMotion ? undefined : { opacity: 0, y: -12, scale: 0.99 }}
-              transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
-              className="relative h-full w-full"
+              key={`rail-${step.id}`}
+              initial={reducedMotion ? false : { opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={reducedMotion ? undefined : { opacity: 0 }}
+              transition={{ duration: 0.2 }}
+              className="flex flex-col gap-3.5"
             >
-              <img
-                src={pageEntry.imagePath}
-                alt={`Official AICTE Regulatory Dossier Page ${activePageNum}`}
-                className="h-full w-full object-contain bg-white"
-                loading="eager"
-              />
-
-              {/* Subtle Margin Tether Line linking extracted boxes */}
-              {tetherPath && (
-                <svg
-                  aria-hidden="true"
-                  viewBox="0 0 100 100"
-                  preserveAspectRatio="none"
-                  className="pointer-events-none absolute inset-0 z-10 h-full w-full"
-                >
-                  <motion.path
-                    d={tetherPath}
-                    fill="none"
-                    stroke={tone.accent}
-                    strokeWidth="0.28"
-                    strokeDasharray="1 1.1"
-                    initial={reducedMotion ? false : { pathLength: 0, opacity: 0 }}
-                    animate={{
-                      pathLength: 1,
-                      opacity: step.id === 4 ? 0.5 : isUserInspecting ? 0.35 : 0.22,
-                    }}
-                    transition={{ duration: 0.75, ease: [0.22, 1, 0.36, 1] }}
-                  />
-                </svg>
-              )}
-
-              {/* Delicate Optical Scan Beam during Step 1 */}
-              {step.id === 1 && !reducedMotion && (
-                <motion.div
-                  aria-hidden="true"
-                  initial={{ top: '5%' }}
-                  animate={{ top: ['5%', '88%', '5%'] }}
-                  transition={{ duration: 5.4, repeat: Infinity, ease: 'easeInOut' }}
-                  className="pointer-events-none absolute inset-x-0 z-10"
-                >
-                  <div
-                    className="h-5 -mt-5 opacity-15"
-                    style={{
-                      background: `linear-gradient(to bottom, transparent, ${tone.beam})`,
-                    }}
-                  />
-                  <div
-                    className="h-[1.5px] w-full opacity-75"
-                    style={{
-                      background: `linear-gradient(90deg, transparent, ${tone.accent}, transparent)`,
-                    }}
-                  />
-                </motion.div>
-              )}
-
-              {/* Clean Highlighter-Ink Bounding Boxes (mix-blend-multiply keeps PDF text jet black) */}
               {boxes.map((box, idx) => {
                 const isHovered = hoveredBoxIndex === idx;
                 const isPinned = pinnedBoxIndex === idx;
                 const isFocused = focusedIdx === idx;
+                const showZoom = isHovered || isPinned;
+                const isQrField = box.w > 12 && box.h > 12 && /qr/i.test(box.label);
+                const cropX = Math.min(96, Math.max(4, box.x + box.w / 2));
+                const cropY = Math.min(96, Math.max(4, box.y + box.h / 2));
+                const qrPad = 1.1;
+                const qrCropX = Math.max(0, box.x - qrPad);
+                const qrCropY = Math.max(0, box.y - qrPad);
+                const qrCropW = box.w + qrPad * 2;
+                const qrCropH = box.h + qrPad * 2;
+                const decodedEndpoint = box.text.match(/\(([^)]+)\)/)?.[1] ?? box.text;
 
                 return (
                   <motion.button
                     key={`${step.id}-${idx}-${box.pdfCoords}`}
+                    ref={(el) => {
+                      cardRefs.current[idx] = el;
+                    }}
                     type="button"
-                    initial={reducedMotion ? false : { opacity: 0 }}
+                    initial={reducedMotion ? false : { opacity: 0, x: 34, scale: 0.92 }}
                     animate={{
-                      opacity: 1,
-                      scale: isHovered ? 1.015 : 1,
+                      opacity: isFocused ? 1 : 0.88,
+                      x: isFocused ? -4 : 0,
+                      scale: isFocused ? 1.015 : 1,
                     }}
                     transition={{
-                      duration: 0.26,
-                      delay: reducedMotion ? 0 : 0.06 + idx * 0.07,
-                      ease: [0.22, 1, 0.36, 1],
+                      type: 'spring',
+                      stiffness: 290,
+                      damping: 24,
+                      delay: reducedMotion ? 0 : 0.08 + idx * 0.09,
                     }}
                     onMouseEnter={() => onHoverBox(idx)}
                     onMouseLeave={() => onHoverBox(null)}
                     onClick={() => onTogglePinBox(idx)}
                     style={{
-                      left: `${box.x}%`,
-                      top: `${box.y}%`,
-                      width: `${box.w}%`,
-                      height: `${box.h}%`,
-                      boxShadow: isFocused ? tone.glow : 'none',
+                      borderColor: isFocused ? tone.accent : '#e2e8f0',
+                      boxShadow: isFocused
+                        ? `0 0 0 2px ${tone.ring}, 0 14px 32px rgba(28, 22, 34, 0.09)`
+                        : '0 6px 18px rgba(28, 22, 34, 0.04)',
                     }}
-                    className="group absolute z-20 rounded-[5px] cursor-pointer focus:outline-none text-left"
+                    className="group relative w-full rounded-2xl border bg-white/95 backdrop-blur-sm p-3.5 text-left cursor-pointer focus:outline-none transition-[border-color,box-shadow] duration-200"
                     aria-label={`${box.label}: ${box.text}`}
                     aria-pressed={isPinned}
                   >
-                    {/* Crisp Highlighter Ink Wipe (multiply blend keeps underlying PDF text razor sharp) */}
-                    <motion.span
-                      aria-hidden="true"
-                      initial={reducedMotion ? false : { scaleX: 0 }}
-                      animate={{ scaleX: 1 }}
-                      transition={{
-                        duration: 0.42,
-                        delay: reducedMotion ? 0 : 0.1 + idx * 0.09,
-                        ease: [0.22, 1, 0.36, 1],
-                      }}
-                      style={{
-                        originX: 0,
-                        backgroundColor: isFocused ? tone.multiplyFill : tone.multiplyIdle,
-                        mixBlendMode: 'multiply',
-                      }}
-                      className="absolute inset-0 rounded-[5px]"
-                    />
+                    {/* Header Row: Index Pill + Label + Pin */}
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="inline-flex items-center gap-2 min-w-0">
+                        <span
+                          style={
+                            isFocused
+                              ? { backgroundColor: tone.accent, color: '#ffffff' }
+                              : { backgroundColor: tone.surface, color: tone.dark }
+                          }
+                          className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full font-mono text-[10px] font-bold transition-colors"
+                        >
+                          {idx + 1}
+                        </span>
+                        <span
+                          style={{ color: isFocused ? tone.dark : '#475569' }}
+                          className="truncate font-mono text-[11px] font-bold uppercase tracking-wider"
+                        >
+                          {box.label}
+                        </span>
+                      </span>
 
-                    {/* Crisp Outer Selection Frame */}
+                      {isPinned ? (
+                        <span
+                          style={{ backgroundColor: tone.surface, color: tone.dark }}
+                          className="inline-flex shrink-0 items-center gap-0.5 rounded-full px-1.5 py-0.5 font-mono text-[8px] font-bold"
+                        >
+                          <Pin className="h-2 w-2" />
+                          PINNED
+                        </span>
+                      ) : (
+                        isFocused &&
+                        !reducedMotion && (
+                          <span className="relative flex h-1.5 w-1.5 shrink-0">
+                            <span
+                              style={{ backgroundColor: tone.accent }}
+                              className="absolute inline-flex h-full w-full animate-ping rounded-full opacity-75"
+                            />
+                            <span
+                              style={{ backgroundColor: tone.accent }}
+                              className="relative inline-flex h-1.5 w-1.5 rounded-full"
+                            />
+                          </span>
+                        )
+                      )}
+                    </div>
+
+                    {/* Extracted Content: Actual Cropped QR Visual for QR fields, Text for text fields */}
+                    {isQrField ? (
+                      <div className="mt-2.5 flex items-center gap-3">
+                        <div
+                          style={{ borderColor: `${tone.accent}44` }}
+                          className="relative h-16 w-16 shrink-0 overflow-hidden rounded-xl border bg-white shadow-xs"
+                        >
+                          <img
+                            src={pageEntry.imagePath}
+                            alt="Extracted Verification QR Code"
+                            style={{
+                              width: `${(100 / qrCropW) * 100}%`,
+                              maxWidth: 'none',
+                              position: 'absolute',
+                              left: `${-(qrCropX / qrCropW) * 100}%`,
+                              top: `${-(qrCropY / qrCropH) * 100}%`,
+                            }}
+                          />
+                          {!reducedMotion && (
+                            <motion.span
+                              aria-hidden="true"
+                              animate={{ top: ['8%', '88%', '8%'] }}
+                              transition={{ duration: 2.4, repeat: Infinity, ease: 'easeInOut' }}
+                              style={{ backgroundColor: tone.accent }}
+                              className="pointer-events-none absolute inset-x-0 h-[1.5px] opacity-80"
+                            />
+                          )}
+                        </div>
+                        <div className="min-w-0 flex-1 space-y-1">
+                          <span
+                            style={{ backgroundColor: tone.surface, color: tone.dark }}
+                            className="inline-block rounded px-2 py-0.5 font-mono text-[9px] font-bold uppercase tracking-wide"
+                          >
+                            Extracted QR
+                          </span>
+                          <p className="truncate font-mono text-[10.5px] font-medium text-[#334155]">
+                            {decodedEndpoint}
+                          </p>
+                        </div>
+                      </div>
+                    ) : (
+                      <p className="mt-2 text-[12.5px] font-semibold leading-snug text-[#1c1622] line-clamp-2">
+                        {box.text}
+                      </p>
+                    )}
+
+                    {/* Expandable Live 2.3x Cropped PDF Slice + Check on Hover/Pin */}
+                    <AnimatePresence initial={false}>
+                      {showZoom && (
+                        <motion.div
+                          initial={reducedMotion ? false : { opacity: 0, height: 0 }}
+                          animate={{ opacity: 1, height: 'auto' }}
+                          exit={reducedMotion ? undefined : { opacity: 0, height: 0 }}
+                          transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+                          className="overflow-hidden"
+                        >
+                          <div className="mt-2.5 pt-2.5 border-t border-[#efe9f5] space-y-2">
+                            {!isQrField && (
+                              <div className="relative h-12 w-full overflow-hidden rounded-lg border border-[#e3daec] bg-white">
+                                <div
+                                  className="h-full w-full"
+                                  style={{
+                                    backgroundImage: `url(${pageEntry.imagePath})`,
+                                    backgroundRepeat: 'no-repeat',
+                                    backgroundSize: '235% auto',
+                                    backgroundPosition: `${cropX}% ${cropY}%`,
+                                  }}
+                                />
+                                <span
+                                  style={{ backgroundColor: tone.accent }}
+                                  className="absolute bottom-1 left-1 inline-flex items-center gap-0.5 rounded px-1.5 py-0.5 font-mono text-[8px] font-bold text-white"
+                                >
+                                  <Sparkles className="h-2.5 w-2.5" />
+                                  2.3× LENS
+                                </span>
+                              </div>
+                            )}
+
+                            {box.validation && (
+                              <p className="text-[11px] leading-snug text-[#475569]">
+                                <span
+                                  style={{ color: tone.dark }}
+                                  className="inline-flex items-center gap-1 font-semibold mr-1"
+                                >
+                                  <ShieldCheck className="h-3 w-3" />
+                                  Check:
+                                </span>
+                                {box.validation}
+                              </p>
+                            )}
+                          </div>
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
+
+                    {/* Right-edge connection terminal dot */}
                     <span
                       aria-hidden="true"
                       style={{
-                        borderColor: isFocused ? tone.accent : `${tone.accent}55`,
+                        backgroundColor: isFocused ? tone.accent : '#ffffff',
+                        borderColor: tone.accent,
                       }}
-                      className={`absolute inset-0 rounded-[5px] transition-all duration-200 ${
-                        isFocused ? 'border-[1.5px]' : 'border border-dashed'
-                      }`}
+                      className="hidden sm:block absolute -right-[5px] top-1/2 -translate-y-1/2 h-2.5 w-2.5 rounded-full border-[1.5px] transition-colors"
                     />
-
-                    {/* Subtle Shimmer Glint when Focus Activates */}
-                    {isFocused && !reducedMotion && (
-                      <span
-                        aria-hidden="true"
-                        className="pointer-events-none absolute inset-0 overflow-hidden rounded-[5px]"
-                      >
-                        <motion.span
-                          key={`glint-${step.id}-${idx}-${isFocused}`}
-                          initial={{ x: '-110%' }}
-                          animate={{ x: '220%' }}
-                          transition={{ duration: 0.85, ease: [0.22, 1, 0.36, 1] }}
-                          className="absolute inset-y-0 w-1/2 -skew-x-12 bg-gradient-to-r from-transparent via-white/50 to-transparent"
-                        />
-                      </span>
-                    )}
-
-                    {/* Step 2 QR Verification Pulse Ring on Square QR Box */}
-                    {step.id === 2 && box.h > 10 && isFocused && !reducedMotion && (
-                      <motion.span
-                        aria-hidden="true"
-                        animate={{ scale: [0.97, 1.045, 0.97], opacity: [0.4, 0.85, 0.4] }}
-                        transition={{ duration: 2.2, repeat: Infinity, ease: 'easeInOut' }}
-                        style={{ borderColor: tone.accent }}
-                        className="pointer-events-none absolute -inset-1.5 rounded-xl border border-dashed"
-                      />
-                    )}
-
-                    {/* Clean Margin Index Pill (1, 2, 3) — sits in the left margin, never overlaps PDF rows */}
-                    <motion.span
-                      animate={{ scale: isFocused ? 1.08 : 0.94 }}
-                      transition={{ duration: 0.2 }}
-                      style={
-                        isFocused
-                          ? { backgroundColor: tone.accent, color: '#ffffff', borderColor: tone.accent }
-                          : { backgroundColor: '#ffffff', color: tone.dark, borderColor: `${tone.accent}66` }
-                      }
-                      className="absolute -left-2.5 top-1/2 -translate-y-1/2 inline-flex h-[18px] w-[18px] items-center justify-center rounded-full border font-mono text-[9px] font-bold shadow-xs"
-                    >
-                      {idx + 1}
-                    </motion.span>
-
-                    {/* Active Label Pill (only on active/hovered box, tucked cleanly at top-right) */}
-                    {isFocused && (
-                      <motion.span
-                        initial={reducedMotion ? false : { opacity: 0, y: 2 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        style={{ backgroundColor: tone.accent }}
-                        className="pointer-events-none absolute -top-[18px] right-0 inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 font-mono text-[8px] font-bold text-white shadow-xs"
-                      >
-                        {!reducedMotion && (
-                          <span className="relative flex h-1.5 w-1.5">
-                            <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-white opacity-75" />
-                            <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-white" />
-                          </span>
-                        )}
-                        <span>{box.label}</span>
-                        {isPinned && <Pin className="h-2 w-2 opacity-90" />}
-                      </motion.span>
-                    )}
                   </motion.button>
                 );
               })}
-
-              {/* Sleek Light-Surface Bottom Inspector Bar (never blocks middle PDF fields) */}
-              <AnimatePresence>
-                {isUserInspecting && focusedBox && lensCrop && (
-                  <motion.div
-                    key={`loupe-${step.id}-${focusedIdx}`}
-                    initial={reducedMotion ? false : { opacity: 0, y: 12 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={reducedMotion ? undefined : { opacity: 0, y: 10 }}
-                    transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
-                    className="pointer-events-none absolute inset-x-3 bottom-3 z-30 flex items-center gap-3 rounded-xl border border-[#e7dff0] bg-white/95 p-2.5 shadow-[0_12px_30px_rgba(28,22,34,0.12)] backdrop-blur-md"
-                  >
-                    {/* Live 2.3x Magnified Strip */}
-                    <div className="relative h-12 w-32 shrink-0 overflow-hidden rounded-lg border border-[#e2d9ec] bg-white">
-                      <div
-                        className="h-full w-full"
-                        style={{
-                          backgroundImage: `url(${pageEntry.imagePath})`,
-                          backgroundRepeat: 'no-repeat',
-                          backgroundSize: '235% auto',
-                          backgroundPosition: `${lensCrop.cropX}% ${lensCrop.cropY}%`,
-                        }}
-                      />
-                      <span
-                        style={{ backgroundColor: tone.accent }}
-                        className="absolute bottom-1 left-1 inline-flex items-center gap-0.5 rounded px-1 py-0.5 font-mono text-[7.5px] font-bold text-white"
-                      >
-                        <Sparkles className="h-2 w-2" />
-                        2.3× LENS
-                      </span>
-                    </div>
-
-                    {/* Crisp Validation & Coords Readout */}
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-center justify-between gap-2">
-                        <span
-                          style={{ color: tone.dark }}
-                          className="truncate font-mono text-[10px] font-bold"
-                        >
-                          {focusedBox.pdfCoords}
-                        </span>
-                        {focusedBox.necessity && (
-                          <span
-                            style={{ backgroundColor: tone.surface, color: tone.dark }}
-                            className="inline-flex shrink-0 items-center gap-1 rounded-full px-1.5 py-0.5 font-mono text-[8px] font-semibold uppercase"
-                          >
-                            <ShieldCheck className="h-2.5 w-2.5" />
-                            {focusedBox.necessity}
-                          </span>
-                        )}
-                      </div>
-                      {focusedBox.validation && (
-                        <p className="mt-1 line-clamp-2 text-[10.5px] leading-snug text-[#4a4252]">
-                          {focusedBox.validation}
-                        </p>
-                      )}
-                    </div>
-                  </motion.div>
-                )}
-              </AnimatePresence>
-
-              {/* Subtle Specular Cursor Glare */}
-              {!reducedMotion && (
-                <motion.div
-                  aria-hidden="true"
-                  className="pointer-events-none absolute inset-0 z-30 transition-opacity duration-300"
-                  style={{
-                    background: glareBg,
-                    opacity: sheetHover ? 1 : 0,
-                  }}
-                />
-              )}
             </motion.div>
           </AnimatePresence>
-        </motion.div>
+        </div>
+
+        {/* CURVED SVG TETHER BRIDGE: Connects each pulled-out card cleanly to its exact PDF row */}
+        <div
+          aria-hidden="true"
+          className="hidden sm:block relative z-10 w-10 md:w-12 self-stretch shrink-0 pointer-events-none"
+        >
+          <svg
+            viewBox="0 0 100 100"
+            preserveAspectRatio="none"
+            className="h-full w-full overflow-visible"
+          >
+            {activeConnectors.map((c, idx) => {
+              const isFocused = focusedIdx === idx;
+              const d = `M 0 ${c.cardY.toFixed(2)} C 52 ${c.cardY.toFixed(2)}, 48 ${c.pdfY.toFixed(2)}, 100 ${c.pdfY.toFixed(2)}`;
+              return (
+                <g key={`tether-${step.id}-${idx}`}>
+                  <motion.path
+                    d={d}
+                    fill="none"
+                    stroke={tone.accent}
+                    strokeWidth={isFocused ? 2 : 1.1}
+                    vectorEffect="non-scaling-stroke"
+                    strokeDasharray={isFocused ? undefined : '3 3'}
+                    initial={reducedMotion ? false : { pathLength: 0, opacity: 0 }}
+                    animate={{
+                      pathLength: 1,
+                      opacity: isFocused ? 0.9 : 0.28,
+                    }}
+                    transition={{
+                      pathLength: { duration: 0.45, delay: reducedMotion ? 0 : 0.1 + idx * 0.08 },
+                      opacity: { duration: 0.2 },
+                    }}
+                  />
+                </g>
+              );
+            })}
+          </svg>
+        </div>
+
+        {/* CLEAN PDF DOCUMENT STAGE: Zero highlight boxes over the PDF text */}
+        <div className="relative flex-1 min-w-0" style={{ perspective: 1100 }}>
+          {/* Subtle Multi-Page Dossier Paper Stack Behind Main Sheet */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 translate-x-1.5 translate-y-1.5 rotate-[1.1deg] rounded-2xl bg-[#f3ecfa] ring-1 ring-[#1c1622]/5"
+          />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 -translate-x-1 translate-y-1 -rotate-[0.8deg] rounded-2xl bg-[#f9f5fd] ring-1 ring-[#1c1622]/5"
+          />
+
+          <motion.div
+            ref={pdfBoxRef}
+            onPointerEnter={() => setSheetHover(true)}
+            onPointerMove={handlePointerMove}
+            onPointerLeave={handlePointerLeave}
+            style={
+              reducedMotion
+                ? { aspectRatio: `${pageEntry.widthPx} / ${pageEntry.heightPx}` }
+                : {
+                    aspectRatio: `${pageEntry.widthPx} / ${pageEntry.heightPx}`,
+                    rotateX,
+                    rotateY,
+                    transformStyle: 'preserve-3d',
+                  }
+            }
+            className="relative z-10 rounded-2xl bg-white shadow-[0_22px_55px_rgba(28,22,34,0.11),0_2px_10px_rgba(28,22,34,0.05)] ring-1 ring-[#1c1622]/10 overflow-hidden"
+          >
+            <AnimatePresence mode="wait">
+              <motion.div
+                key={activePageNum}
+                initial={reducedMotion ? false : { opacity: 0, y: 14, scale: 0.99 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={reducedMotion ? undefined : { opacity: 0, y: -12, scale: 0.99 }}
+                transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
+                className="relative h-full w-full"
+              >
+                <img
+                  src={pageEntry.imagePath}
+                  alt={`Official AICTE Regulatory Dossier Page ${activePageNum}`}
+                  className="h-full w-full object-contain bg-white"
+                  loading="eager"
+                />
+
+                {/* Cleanly mask the printed page-number & standard footer strip at the bottom of the PDF */}
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-x-0 bottom-0 z-10 h-[9%] bg-white"
+                />
+
+                {/* Subtle Optical Scan Sweep on Step 1 */}
+                {step.id === 1 && !reducedMotion && (
+                  <motion.div
+                    aria-hidden="true"
+                    initial={{ top: '4%' }}
+                    animate={{ top: ['4%', '90%', '4%'] }}
+                    transition={{ duration: 5.5, repeat: Infinity, ease: 'easeInOut' }}
+                    className="pointer-events-none absolute inset-x-0 z-10"
+                  >
+                    <div
+                      className="h-6 -mt-6 opacity-15"
+                      style={{
+                        background: `linear-gradient(to bottom, transparent, ${tone.beam})`,
+                      }}
+                    />
+                    <div
+                      className="h-[1.5px] w-full opacity-70"
+                      style={{
+                        background: `linear-gradient(90deg, transparent, ${tone.accent}, transparent)`,
+                      }}
+                    />
+                  </motion.div>
+                )}
+
+                {/* Left-Edge Origin Dots Only (sits right on the margin border, never over PDF text) */}
+                {boxes.map((box, idx) => {
+                  const isFocused = focusedIdx === idx;
+                  const cy = box.y + box.h * 0.5;
+                  return (
+                    <motion.span
+                      key={`origin-${step.id}-${idx}`}
+                      aria-hidden="true"
+                      animate={{
+                        scale: isFocused ? 1.25 : 0.85,
+                        opacity: isFocused ? 1 : 0.45,
+                      }}
+                      transition={{ duration: 0.2 }}
+                      style={{
+                        top: `${cy}%`,
+                        backgroundColor: isFocused ? tone.accent : '#ffffff',
+                        borderColor: tone.accent,
+                        boxShadow: isFocused ? `0 0 0 4px ${tone.ring}` : 'none',
+                      }}
+                      className="pointer-events-none absolute left-1 z-20 -translate-y-1/2 h-2.5 w-2.5 rounded-full border-[1.5px]"
+                    />
+                  );
+                })}
+
+                {/* Gliding Left-Margin Accent Laser Tick matching Active Row */}
+                {focusedBox && (
+                  <motion.span
+                    aria-hidden="true"
+                    initial={false}
+                    animate={{
+                      top: `${focusedBox.y}%`,
+                      height: `${Math.max(3.5, focusedBox.h)}%`,
+                    }}
+                    transition={
+                      reducedMotion
+                        ? { duration: 0 }
+                        : { type: 'spring', stiffness: 280, damping: 28 }
+                    }
+                    style={{ backgroundColor: tone.accent }}
+                    className="pointer-events-none absolute left-0 z-20 w-[3px] rounded-r-full opacity-90"
+                  />
+                )}
+
+                {/* Subtle Specular Cursor Glare */}
+                {!reducedMotion && (
+                  <motion.div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-0 z-30 transition-opacity duration-300"
+                    style={{
+                      background: glareBg,
+                      opacity: sheetHover ? 1 : 0,
+                    }}
+                  />
+                )}
+              </motion.div>
+            </AnimatePresence>
+          </motion.div>
+        </div>
       </div>
     </div>
   );

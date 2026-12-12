@@ -5,21 +5,26 @@ import { describe, it, expect } from 'vitest';
 import { HowNirikshanWorks } from '../landing/HowNirikshanWorks';
 
 describe('HowNirikshanWorks one-step-at-a-time PDF walkthrough', () => {
-  it('displays exactly one active step at a time alongside the real PDF page and extracted highlights', () => {
+  it('displays the walkthrough heading, clean PDF page without filename/page chrome, and pulled-out highlights', () => {
     render(<HowNirikshanWorks />);
 
-    // Real generated PDF filename & Open PDF link
+    // Editorial walkthrough heading
     expect(
-      screen.getByText('nirikshan_official_application_dossier.pdf'),
+      screen.getByRole('heading', { name: /From Raw PDF to Verified Proof/i }),
     ).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /Open PDF/i })).toHaveAttribute(
-      'href',
-      '/samples/nirikshan_official_application_dossier.pdf',
-    );
 
-    // Step 01 active initially (Page 1 of 6)
+    // Removed filename, Open PDF link, and Page X / Y chrome
+    expect(
+      screen.queryByText('nirikshan_official_application_dossier.pdf'),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /Open PDF/i })).not.toBeInTheDocument();
+    expect(screen.queryByText(/Page 1 \/ 6/i)).not.toBeInTheDocument();
+
+    // Step 01 active initially (Page 1 image)
     expect(screen.getByText('STEP 01 / 06')).toBeInTheDocument();
-    expect(screen.getByText('Page 1 / 6')).toBeInTheDocument();
+    expect(
+      screen.getByAltText('Official AICTE Regulatory Dossier Page 1'),
+    ).toBeInTheDocument();
     expect(
       screen.getByRole('heading', { name: /Maps every PDF word to exact coordinates/i }),
     ).toBeInTheDocument();
@@ -44,9 +49,12 @@ describe('HowNirikshanWorks one-step-at-a-time PDF walkthrough', () => {
     await user.click(screen.getByRole('tab', { name: /Step 02/i }));
     await waitFor(() => {
       expect(screen.getByText('STEP 02 / 06')).toBeInTheDocument();
+      expect(
+        screen.getByAltText('Official AICTE Regulatory Dossier Page 6'),
+      ).toBeInTheDocument();
     });
-    expect(screen.getByText('Page 6 / 6')).toBeInTheDocument();
     expect(screen.getAllByText(/Verification QR Code/i).length).toBeGreaterThanOrEqual(1);
+    expect(screen.getByAltText('Extracted Verification QR Code')).toBeInTheDocument();
     expect(
       screen.queryByRole('heading', { name: /Maps every PDF word to exact coordinates/i }),
     ).not.toBeInTheDocument();
@@ -55,24 +63,30 @@ describe('HowNirikshanWorks one-step-at-a-time PDF walkthrough', () => {
     await user.click(screen.getByRole('button', { name: /Next step/i }));
     await waitFor(() => {
       expect(screen.getByText('STEP 03 / 06')).toBeInTheDocument();
+      expect(
+        screen.getByAltText('Official AICTE Regulatory Dossier Page 2'),
+      ).toBeInTheDocument();
     });
-    expect(screen.getByText('Page 2 / 6')).toBeInTheDocument();
     expect(screen.getAllByText(/AICTE-LAND-AREA-002/i).length).toBeGreaterThanOrEqual(1);
 
     // Navigate to Step 05 -> Page 4 (Rules & Conditions)
     await user.click(screen.getByRole('tab', { name: /Step 05/i }));
     await waitFor(() => {
       expect(screen.getByText('STEP 05 / 06')).toBeInTheDocument();
+      expect(
+        screen.getByAltText('Official AICTE Regulatory Dossier Page 4'),
+      ).toBeInTheDocument();
     });
-    expect(screen.getByText('Page 4 / 6')).toBeInTheDocument();
     expect(screen.getAllByText(/AICTE-INFRA-PLAN-001/i).length).toBeGreaterThanOrEqual(1);
 
     // Navigate to Step 06 -> Page 5 (Verification Process & Declaration)
     await user.click(screen.getByRole('button', { name: /Next step/i }));
     await waitFor(() => {
       expect(screen.getByText('STEP 06 / 06')).toBeInTheDocument();
+      expect(
+        screen.getByAltText('Official AICTE Regulatory Dossier Page 5'),
+      ).toBeInTheDocument();
     });
-    expect(screen.getByText('Page 5 / 6')).toBeInTheDocument();
     expect(screen.getAllByText(/Declaration and Confirmation/i).length).toBeGreaterThanOrEqual(1);
   });
 

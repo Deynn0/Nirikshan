@@ -46,67 +46,25 @@ export interface StepTone {
   beam: string;
 }
 
+export const WALKTHROUGH_TONE: StepTone = {
+  accent: '#7428ea',
+  dark: '#551cb8',
+  multiplyFill: 'rgba(221, 204, 255, 0.74)',
+  multiplyIdle: 'rgba(235, 224, 255, 0.45)',
+  surface: '#f3ecff',
+  ring: 'rgba(116, 40, 234, 0.22)',
+  glow: '0 0 0 3px rgba(116, 40, 234, 0.16), 0 8px 20px rgba(116, 40, 234, 0.14)',
+  beam: 'rgba(116, 40, 234, 0.55)',
+};
+
+// Single cohesive Royal Purple accent across all steps
 export const STEP_TONES: Record<StepToneKey, StepTone> = {
-  violet: {
-    accent: '#7428ea',
-    dark: '#5b21b6',
-    multiplyFill: 'rgba(221, 204, 255, 0.72)',
-    multiplyIdle: 'rgba(235, 224, 255, 0.42)',
-    surface: '#f6f1ff',
-    ring: 'rgba(116, 40, 234, 0.22)',
-    glow: '0 0 0 3px rgba(116, 40, 234, 0.16), 0 8px 20px rgba(116, 40, 234, 0.14)',
-    beam: 'rgba(116, 40, 234, 0.55)',
-  },
-  emerald: {
-    accent: '#0f8a4b',
-    dark: '#0b6b3a',
-    multiplyFill: 'rgba(196, 242, 217, 0.75)',
-    multiplyIdle: 'rgba(220, 247, 232, 0.45)',
-    surface: '#eefaf3',
-    ring: 'rgba(15, 138, 75, 0.22)',
-    glow: '0 0 0 3px rgba(15, 138, 75, 0.16), 0 8px 20px rgba(15, 138, 75, 0.14)',
-    beam: 'rgba(15, 138, 75, 0.55)',
-  },
-  rose: {
-    accent: '#d63851',
-    dark: '#ae2238',
-    multiplyFill: 'rgba(255, 212, 220, 0.78)',
-    multiplyIdle: 'rgba(255, 228, 233, 0.48)',
-    surface: '#fff2f4',
-    ring: 'rgba(214, 56, 81, 0.22)',
-    glow: '0 0 0 3px rgba(214, 56, 81, 0.16), 0 8px 20px rgba(214, 56, 81, 0.14)',
-    beam: 'rgba(214, 56, 81, 0.55)',
-  },
-  indigo: {
-    accent: '#4f46e5',
-    dark: '#3730a3',
-    multiplyFill: 'rgba(214, 216, 255, 0.74)',
-    multiplyIdle: 'rgba(229, 231, 255, 0.45)',
-    surface: '#f2f3ff',
-    ring: 'rgba(79, 70, 229, 0.22)',
-    glow: '0 0 0 3px rgba(79, 70, 229, 0.16), 0 8px 20px rgba(79, 70, 229, 0.14)',
-    beam: 'rgba(79, 70, 229, 0.55)',
-  },
-  blue: {
-    accent: '#2563eb',
-    dark: '#1d4ed8',
-    multiplyFill: 'rgba(207, 226, 255, 0.75)',
-    multiplyIdle: 'rgba(226, 238, 255, 0.45)',
-    surface: '#f1f6ff',
-    ring: 'rgba(37, 99, 235, 0.22)',
-    glow: '0 0 0 3px rgba(37, 99, 235, 0.16), 0 8px 20px rgba(37, 99, 235, 0.14)',
-    beam: 'rgba(37, 99, 235, 0.55)',
-  },
-  plum: {
-    accent: '#7428ea',
-    dark: '#5b21b6',
-    multiplyFill: 'rgba(221, 204, 255, 0.72)',
-    multiplyIdle: 'rgba(235, 224, 255, 0.42)',
-    surface: '#f6f1ff',
-    ring: 'rgba(116, 40, 234, 0.22)',
-    glow: '0 0 0 3px rgba(116, 40, 234, 0.16), 0 8px 20px rgba(116, 40, 234, 0.14)',
-    beam: 'rgba(116, 40, 234, 0.55)',
-  },
+  violet: WALKTHROUGH_TONE,
+  emerald: WALKTHROUGH_TONE,
+  rose: WALKTHROUGH_TONE,
+  indigo: WALKTHROUGH_TONE,
+  blue: WALKTHROUGH_TONE,
+  plum: WALKTHROUGH_TONE,
 };
 
 export interface WorkflowStepContent {
