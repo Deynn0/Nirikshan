@@ -31,17 +31,12 @@ interface CrossCheckCluster {
   category: Exclude<SignalCategory, 'all'>;
   shortLabel: string;
   title: string;
-  highlightBanner: string;
+  bridgeLabel: string;
+  hubBadge: string;
   severity: SignalSeverity;
   severityLabel: string;
   clause: string;
-  summary: string;
   registries: string[];
-  filings: {
-    institution: string;
-    city: string;
-    claim: string;
-  }[];
   institutions: GraphNode[];
   entity: GraphNode;
   registry: GraphNode;
@@ -54,54 +49,40 @@ const CROSS_CHECK_CLUSTERS: CrossCheckCluster[] = [
     category: 'faculty',
     shortLabel: 'Faculty',
     title: 'Same Faculty at 2 Campuses',
-    highlightBanner:
-      'Dr. R. Sharma is listed as full-time faculty at two separate campuses 142 km apart.',
+    bridgeLabel: '142 km apart',
+    hubBadge: '2× Full-Time',
     severity: 'alert',
-    severityLabel: 'Needs Review',
+    severityLabel: 'Overlap Detected',
     clause: 'Faculty Rule · 7.1',
-    summary:
-      'Dr. R. Sharma is listed as full-time faculty at two separate campuses 142 km apart.',
     registries: ['National Faculty List', 'Payroll Records'],
-    filings: [
-      {
-        institution: 'Apex Institute of Technology & Management',
-        city: 'Pune',
-        claim: 'Full-Time Professor (CSE)',
-      },
-      {
-        institution: 'Vardhaman Institute of Technology',
-        city: 'Solapur',
-        claim: 'Full-Time HOD (CSE)',
-      },
-    ],
     institutions: [
       {
         id: 'n1',
         label: 'Apex Institute',
         sublabel: 'Pune · Full-Time Prof',
-        detail: 'Apex Institute (Pune) listed Dr. R. Sharma as Full-Time Professor.',
+        detail: 'Listed Dr. R. Sharma as Full-Time Professor.',
         kind: 'institution',
       },
       {
         id: 'n2',
         label: 'Vardhaman Tech',
         sublabel: 'Solapur · Full-Time HOD',
-        detail: 'Vardhaman Tech (Solapur) also listed Dr. R. Sharma as Full-Time HOD — 142 km away.',
+        detail: 'Also listed Dr. R. Sharma as Full-Time HOD.',
         kind: 'institution',
       },
     ],
     entity: {
       id: 'e1',
       label: 'Dr. R. Sharma',
-      sublabel: '2 Full-Time Claims',
-      detail: 'One person cannot hold two full-time campus roles 142 km apart.',
+      sublabel: '1 Person · 2 Campuses',
+      detail: 'Same faculty profile claimed full-time at both campuses.',
       kind: 'entity',
     },
     registry: {
       id: 'r1',
       label: 'Govt. Faculty List',
       sublabel: '2 Active Jobs Found',
-      detail: 'Confirmed against National Faculty List and Payroll Records.',
+      detail: 'Confirmed against National Faculty List & Payroll Records.',
       kind: 'registry',
     },
     flagged: true,
@@ -111,54 +92,40 @@ const CROSS_CHECK_CLUSTERS: CrossCheckCluster[] = [
     category: 'certificate',
     shortLabel: 'Fire NOC',
     title: 'Same Fire NOC Used Twice',
-    highlightBanner:
-      'Fire Safety Certificate #FS-8812 was uploaded by two different colleges.',
+    bridgeLabel: '290 km apart',
+    hubBadge: '2× Same Serial',
     severity: 'alert',
     severityLabel: 'Duplicate Serial',
     clause: 'Fire Safety · 6.1',
-    summary:
-      'The same State Fire Safety certificate (#FS-8812) was submitted by two separate colleges.',
     registries: ['State Fire Dept.', 'College Directory'],
-    filings: [
-      {
-        institution: 'Trinity Polytechnic Institute',
-        city: 'Nashik',
-        claim: 'Fire NOC #FS-8812 · Valid thru 2027',
-      },
-      {
-        institution: 'Deccan College of Engineering',
-        city: 'Kolhapur',
-        claim: 'Fire NOC #FS-8812 · Valid thru 2027',
-      },
-    ],
     institutions: [
       {
         id: 'n1',
         label: 'Trinity Poly',
         sublabel: 'Nashik · Original',
-        detail: 'Trinity Poly (Nashik) submitted Fire NOC #FS-8812.',
+        detail: 'Submitted Fire NOC #FS-8812.',
         kind: 'institution',
       },
       {
         id: 'n2',
         label: 'Deccan Engg',
         sublabel: 'Kolhapur · Duplicate',
-        detail: 'Deccan Engg (Kolhapur) uploaded the exact same certificate serial #FS-8812.',
+        detail: 'Uploaded the exact same Fire NOC #FS-8812.',
         kind: 'institution',
       },
     ],
     entity: {
       id: 'e1',
       label: 'NOC #FS-8812',
-      sublabel: 'Used by 2 Colleges',
-      detail: 'A single Fire Safety certificate can only belong to one campus.',
+      sublabel: '1 Certificate · 2 Colleges',
+      detail: 'Same Fire Safety certificate serial used by both colleges.',
       kind: 'entity',
     },
     registry: {
       id: 'r1',
       label: 'State Fire Dept.',
-      sublabel: 'Issued to Nashik',
-      detail: 'State Fire Dept. records show #FS-8812 was issued only to Nashik.',
+      sublabel: 'Issued to Nashik Only',
+      detail: 'State Fire Dept. issued #FS-8812 only to Nashik.',
       kind: 'registry',
     },
     flagged: true,
@@ -168,54 +135,40 @@ const CROSS_CHECK_CLUSTERS: CrossCheckCluster[] = [
     category: 'land',
     shortLabel: 'Land Plot',
     title: 'Same Land Plot Claimed Twice',
-    highlightBanner:
-      'Survey Plot 12-B is counted toward minimum land area by two sister colleges.',
+    bridgeLabel: 'Same Plot',
+    hubBadge: '2× Claimed',
     severity: 'review',
-    severityLabel: 'Needs Review',
+    severityLabel: 'Shared Parcel',
     clause: 'Land Rule · 4.1',
-    summary:
-      'Survey Plot 12-B is counted toward the minimum land requirement by two sister institutes.',
     registries: ['State Land Records', 'Property Registrar'],
-    filings: [
-      {
-        institution: 'Saraswati School of Management',
-        city: 'Aurangabad',
-        claim: 'Survey Plot 12-B · 3.10 Acres',
-      },
-      {
-        institution: 'Saraswati Polytechnic Wing',
-        city: 'Aurangabad',
-        claim: 'Survey Plot 12-B · 2.50 Acres',
-      },
-    ],
     institutions: [
       {
         id: 'n1',
         label: 'Saraswati Mgmt',
         sublabel: 'Claims 3.10 Acres',
-        detail: 'Saraswati Mgmt counts Survey Plot 12-B (3.10 Acres) for its campus.',
+        detail: 'Counts Survey Plot 12-B (3.10 Acres).',
         kind: 'institution',
       },
       {
         id: 'n2',
         label: 'Saraswati Poly',
         sublabel: 'Claims 2.50 Acres',
-        detail: 'Saraswati Poly also counts the same Survey Plot 12-B (2.50 Acres).',
+        detail: 'Also counts Survey Plot 12-B (2.50 Acres).',
         kind: 'institution',
       },
     ],
     entity: {
       id: 'e1',
       label: 'Survey Plot 12-B',
-      sublabel: 'Shared Land Parcel',
-      detail: 'Both colleges are counting the same land parcel toward minimum requirements.',
+      sublabel: '1 Plot · 2 Colleges',
+      detail: 'Both colleges count the same land parcel toward minimum area.',
       kind: 'entity',
     },
     registry: {
       id: 'r1',
       label: 'State Land Records',
       sublabel: '3.10 Acres Total',
-      detail: 'State Land Records show Plot 12-B is 3.10 acres total — not 5.60 acres.',
+      detail: 'Plot 12-B is 3.10 acres total — not 5.60 acres.',
       kind: 'registry',
     },
     flagged: true,
@@ -225,47 +178,33 @@ const CROSS_CHECK_CLUSTERS: CrossCheckCluster[] = [
     category: 'clean',
     shortLabel: 'Verified',
     title: 'No Overlaps Found',
-    highlightBanner:
-      'All 48 faculty members, land deeds, and Fire NOCs belong only to this campus.',
+    bridgeLabel: '',
+    hubBadge: 'Unique ✓',
     severity: 'clean',
     severityLabel: 'Verified Clean',
     clause: 'Full Check',
-    summary:
-      'All 48 faculty members, land deeds, and Fire NOCs belong uniquely to this campus.',
     registries: ['National Faculty List', 'State Land Records'],
-    filings: [
-      {
-        institution: 'Pioneer College of Pharmacy',
-        city: 'Nagpur',
-        claim: '48 Unique Faculty · 9.61 Acres',
-      },
-      {
-        institution: 'State & National Records',
-        city: 'All Districts',
-        claim: '0 overlapping claims found',
-      },
-    ],
     institutions: [
       {
         id: 'n1',
         label: 'Pioneer Pharmacy',
         sublabel: 'Nagpur · 48 Faculty',
-        detail: 'Pioneer Pharmacy submitted 48 faculty, land deeds, and Fire NOCs.',
+        detail: 'Submitted 48 faculty, land deeds, and Fire NOCs.',
         kind: 'institution',
       },
     ],
     entity: {
       id: 'e1',
       label: 'All Records Unique',
-      sublabel: '0 Duplicates',
-      detail: 'No staff, certificates, or land plots appear in any other college filing.',
+      sublabel: '0 Duplicates Found',
+      detail: 'No staff, certificates, or land appear in any other filing.',
       kind: 'entity',
     },
     registry: {
       id: 'r1',
       label: 'Official Records',
       sublabel: 'Verified Clean',
-      detail: 'Cleared across National Faculty List and State Land Records.',
+      detail: 'Cleared across National Faculty List & State Land Records.',
       kind: 'registry',
     },
     flagged: false,
@@ -285,10 +224,10 @@ const SEVERITY_STYLE: Record<
   { fg: string; bg: string; dot: string; border: string }
 > = {
   alert: {
-    fg: '#b4232a',
-    bg: '#fdebec',
-    dot: '#e5484d',
-    border: 'rgba(229, 72, 77, 0.28)',
+    fg: '#551cb8',
+    bg: '#f3ecff',
+    dot: '#7428ea',
+    border: 'rgba(116, 40, 234, 0.28)',
   },
   review: {
     fg: '#8a5a00',
@@ -327,13 +266,11 @@ export const CrossCheckSection: React.FC<CrossCheckSectionProps> = ({
       return (
         c.title.toLowerCase().includes(q) ||
         c.shortLabel.toLowerCase().includes(q) ||
-        c.highlightBanner.toLowerCase().includes(q) ||
-        c.filings.some(
-          (f) =>
-            f.institution.toLowerCase().includes(q) ||
-            f.claim.toLowerCase().includes(q) ||
-            f.city.toLowerCase().includes(q),
-        )
+        c.institutions.some(
+          (inst) =>
+            inst.label.toLowerCase().includes(q) || inst.sublabel.toLowerCase().includes(q),
+        ) ||
+        c.entity.label.toLowerCase().includes(q)
       );
     });
   }, [category, searchQuery]);
@@ -372,11 +309,24 @@ export const CrossCheckSection: React.FC<CrossCheckSectionProps> = ({
         : FileWarning;
 
   const hasTwoInstitutions = activeCluster.institutions.length === 2;
-  const strokeColor = activeCluster.flagged ? '#e5484d' : '#1fa055';
+  const strokeColor = activeCluster.flagged ? '#7428ea' : '#1fa055';
+
+  const isPathHighlighted = (nodeId: string) => {
+    if (!hoveredNodeId) return true;
+    if (hoveredNodeId === 'e1' || hoveredNodeId === 'r1') return true;
+    return hoveredNodeId === nodeId;
+  };
 
   const renderNodeCard = (node: GraphNode, Icon: React.ElementType) => {
     const isNodeHovered = hoveredNodeId === node.id;
-    const isFlaggedEntity = node.kind === 'entity' && activeCluster.flagged;
+    const isEntityHub = node.kind === 'entity';
+    const isConnectedToHover =
+      !hoveredNodeId ||
+      hoveredNodeId === node.id ||
+      hoveredNodeId === 'e1' ||
+      node.kind === 'entity' ||
+      node.kind === 'registry';
+
     const kindLabel =
       node.kind === 'institution'
         ? 'COLLEGE FILING'
@@ -438,30 +388,57 @@ export const CrossCheckSection: React.FC<CrossCheckSectionProps> = ({
           type="button"
           onFocus={() => setHoveredNodeId(node.id)}
           onBlur={() => setHoveredNodeId((prev) => (prev === node.id ? null : prev))}
-          className={`relative z-10 w-full flex items-center gap-3 rounded-2xl border bg-white px-4 py-3 text-left shadow-[0_6px_18px_rgba(28,22,34,0.06)] transition-all cursor-default focus:outline-none ${
-            isNodeHovered
-              ? 'border-[#7428ea] ring-2 ring-[#7428ea]/20 scale-[1.02]'
-              : isFlaggedEntity
-                ? 'border-[#d6c2ff] bg-[#fbf9ff] hover:border-[#7428ea]'
-                : 'border-[#e6deec] hover:border-[#ba99ff]'
+          className={`relative z-10 w-full flex items-center gap-3 rounded-2xl border px-4 py-3.5 text-left transition-all cursor-default focus:outline-none ${
+            !isConnectedToHover ? 'opacity-45' : 'opacity-100'
+          } ${
+            isEntityHub && activeCluster.flagged
+              ? 'border-2 border-[#7428ea] bg-[#faf7ff] shadow-[0_10px_28px_rgba(116,40,234,0.16)]'
+              : isNodeHovered
+                ? 'border-[#7428ea] bg-white ring-2 ring-[#7428ea]/20 shadow-[0_10px_26px_rgba(116,40,234,0.14)] scale-[1.02]'
+                : activeCluster.flagged && node.kind === 'institution'
+                  ? 'border-[#d6c2ff] bg-white shadow-[0_6px_20px_rgba(116,40,234,0.08)] hover:border-[#7428ea]'
+                  : 'border-[#e6deec] bg-white shadow-[0_6px_18px_rgba(28,22,34,0.06)] hover:border-[#ba99ff]'
           }`}
         >
           <span
-            className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${
-              node.kind === 'entity'
+            className={`relative flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${
+              isEntityHub
                 ? activeCluster.severity === 'clean'
                   ? 'bg-[#e7f6ec] text-[#12723a]'
-                  : 'bg-[#f3ecff] text-[#7428ea]'
+                  : 'bg-[#7428ea] text-white'
                 : 'bg-[#f3ecff] text-[#7428ea]'
             }`}
           >
             <Icon className="h-4 w-4" />
+            {isEntityHub && activeCluster.flagged && !reducedMotion && (
+              <span
+                aria-hidden="true"
+                className="absolute -top-1 -right-1 flex h-3 w-3"
+              >
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#7428ea] opacity-60" />
+                <span className="relative inline-flex rounded-full h-3 w-3 bg-[#7428ea] border-2 border-white" />
+              </span>
+            )}
           </span>
+
           <span className="min-w-0 flex-1">
-            <span className="block text-xs sm:text-sm font-bold text-[#1c1622] leading-snug">
-              {node.label}
+            <span className="flex items-center justify-between gap-2">
+              <span className="text-xs sm:text-sm font-extrabold text-[#1c1622] leading-snug">
+                {node.label}
+              </span>
+              {isEntityHub && (
+                <span
+                  className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                    activeCluster.flagged
+                      ? 'bg-[#7428ea] text-white'
+                      : 'bg-[#e7f6ec] text-[#12723a]'
+                  }`}
+                >
+                  {activeCluster.hubBadge}
+                </span>
+              )}
             </span>
-            <span className="block text-[11px] text-[#6f6679] leading-snug">
+            <span className="block text-[11px] text-[#6f6679] leading-snug mt-0.5">
               {node.sublabel}
             </span>
           </span>
@@ -533,11 +510,10 @@ export const CrossCheckSection: React.FC<CrossCheckSectionProps> = ({
                   role="tab"
                   aria-selected={isSelected}
                   onClick={() => setCategory(tab.id)}
-                  className={`rounded-full px-4 py-1.5 text-xs font-semibold transition-all cursor-pointer ${
-                    isSelected
-                      ? 'bg-[#7428ea] text-white shadow-[0_4px_14px_rgba(116,40,234,0.28)]'
-                      : 'bg-white text-[#4a4252] border border-[#e6deec] hover:border-[#ba99ff] hover:text-[#1c1622]'
-                  }`}
+                  className={`rounded-full px-4 py-1.5 text-xs font-semibold transition-all cursor-pointer ${isSelected
+                    ? 'bg-[#7428ea] text-white shadow-[0_4px_14px_rgba(116,40,234,0.28)]'
+                    : 'bg-white text-[#4a4252] border border-[#e6deec] hover:border-[#ba99ff] hover:text-[#1c1622]'
+                    }`}
                 >
                   {tab.label}
                 </button>
@@ -591,24 +567,8 @@ export const CrossCheckSection: React.FC<CrossCheckSectionProps> = ({
             </span>
           </div>
 
-          {/* Dynamic Visual Graph Card */}
-          <div className="relative z-20 rounded-2xl border border-white/90 bg-white/95 backdrop-blur-sm shadow-[0_10px_28px_rgba(28,22,34,0.05)] p-5 sm:p-8 space-y-6">
-            {/* Key Takeaway Callout */}
-            <div
-              className={`flex items-center gap-2.5 rounded-xl border px-4 py-3 text-xs sm:text-sm font-semibold ${
-                activeCluster.flagged
-                  ? 'bg-[#f6f1ff] border-[#e2d3ff] text-[#3a167a]'
-                  : 'bg-[#e7f6ec] border-[#bfe8cd] text-[#12723a]'
-              }`}
-            >
-              {activeCluster.flagged ? (
-                <GitCompareArrows className="h-4 w-4 shrink-0 text-[#7428ea]" />
-              ) : (
-                <CheckCircle2 className="h-4 w-4 shrink-0 text-[#12723a]" />
-              )}
-              <span>{activeCluster.highlightBanner}</span>
-            </div>
-
+          {/* Visual-First Interactive Graph Card */}
+          <div className="relative z-20 rounded-2xl border border-white/90 bg-white/95 backdrop-blur-sm shadow-[0_10px_28px_rgba(28,22,34,0.05)] p-5 sm:p-8 space-y-5">
             {/* Column Labels */}
             <div className="hidden sm:grid grid-cols-3 gap-10 px-1 text-[11px] font-bold uppercase tracking-wider text-[#8b8299]">
               <span>Colleges</span>
@@ -623,9 +583,9 @@ export const CrossCheckSection: React.FC<CrossCheckSectionProps> = ({
                 animate={{ opacity: 1 }}
                 exit={reducedMotion ? undefined : { opacity: 0 }}
                 transition={{ duration: 0.2 }}
-                className="relative min-h-[210px] sm:min-h-[230px] flex items-center"
+                className="relative min-h-[220px] sm:min-h-[240px] flex items-center"
               >
-                {/* Animated Desktop Connector Lines */}
+                {/* Animated Desktop Connector Lines + Traveling Signal Pulses */}
                 <svg
                   viewBox="0 0 600 200"
                   preserveAspectRatio="none"
@@ -635,34 +595,59 @@ export const CrossCheckSection: React.FC<CrossCheckSectionProps> = ({
                   {hasTwoInstitutions ? (
                     <>
                       <motion.path
-                        d="M 176 48 C 208 48, 200 100, 224 100"
+                        d="M 176 44 C 208 44, 200 100, 224 100"
                         fill="none"
                         stroke={strokeColor}
-                        strokeWidth="2.2"
-                        strokeDasharray="5 4"
+                        strokeWidth={hoveredNodeId === 'n1' ? 3 : 2.2}
+                        strokeDasharray="6 4"
                         initial={reducedMotion ? false : { pathLength: 0, opacity: 0 }}
-                        animate={{ pathLength: 1, opacity: 0.8 }}
+                        animate={{
+                          pathLength: 1,
+                          opacity: isPathHighlighted('n1') ? 0.88 : 0.25,
+                        }}
                         transition={{ duration: 0.45 }}
                       />
                       <motion.path
-                        d="M 176 152 C 208 152, 200 100, 224 100"
+                        d="M 176 156 C 208 156, 200 100, 224 100"
                         fill="none"
                         stroke={strokeColor}
-                        strokeWidth="2.2"
-                        strokeDasharray="5 4"
+                        strokeWidth={hoveredNodeId === 'n2' ? 3 : 2.2}
+                        strokeDasharray="6 4"
                         initial={reducedMotion ? false : { pathLength: 0, opacity: 0 }}
-                        animate={{ pathLength: 1, opacity: 0.8 }}
+                        animate={{
+                          pathLength: 1,
+                          opacity: isPathHighlighted('n2') ? 0.88 : 0.25,
+                        }}
                         transition={{ duration: 0.45, delay: 0.1 }}
                       />
+                      {!reducedMotion && (
+                        <>
+                          <circle r="3.5" fill={strokeColor}>
+                            <animateMotion
+                              dur="2s"
+                              repeatCount="indefinite"
+                              path="M 176 44 C 208 44, 200 100, 224 100"
+                            />
+                          </circle>
+                          <circle r="3.5" fill={strokeColor}>
+                            <animateMotion
+                              dur="2s"
+                              begin="0.5s"
+                              repeatCount="indefinite"
+                              path="M 176 156 C 208 156, 200 100, 224 100"
+                            />
+                          </circle>
+                        </>
+                      )}
                     </>
                   ) : (
                     <motion.path
                       d="M 176 100 L 224 100"
                       fill="none"
                       stroke={strokeColor}
-                      strokeWidth="2.2"
+                      strokeWidth="2.4"
                       initial={reducedMotion ? false : { pathLength: 0, opacity: 0 }}
-                      animate={{ pathLength: 1, opacity: 0.65 }}
+                      animate={{ pathLength: 1, opacity: 0.75 }}
                       transition={{ duration: 0.4 }}
                     />
                   )}
@@ -670,26 +655,45 @@ export const CrossCheckSection: React.FC<CrossCheckSectionProps> = ({
                     d="M 376 100 L 424 100"
                     fill="none"
                     stroke={strokeColor}
-                    strokeWidth="2.2"
-                    strokeDasharray={activeCluster.flagged ? '5 4' : undefined}
+                    strokeWidth="2.4"
+                    strokeDasharray={activeCluster.flagged ? '6 4' : undefined}
                     initial={reducedMotion ? false : { pathLength: 0, opacity: 0 }}
                     animate={{
                       pathLength: 1,
-                      opacity: activeCluster.flagged ? 0.8 : 0.65,
+                      opacity: activeCluster.flagged ? 0.88 : 0.75,
                     }}
                     transition={{ duration: 0.45, delay: 0.18 }}
                   />
+                  {!reducedMotion && (
+                    <circle r="3.5" fill={strokeColor}>
+                      <animateMotion
+                        dur="1.8s"
+                        repeatCount="indefinite"
+                        path="M 376 100 L 424 100"
+                      />
+                    </circle>
+                  )}
                 </svg>
 
                 <div className="relative z-10 w-full grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-10 items-center">
-                  {/* Column 1: Institutions */}
-                  <div className="flex flex-col gap-4">
-                    {activeCluster.institutions.map((inst) =>
-                      renderNodeCard(inst, Building2),
+                  {/* Column 1: Campuses + Visual Distance/Collision Bridge */}
+                  <div className="flex flex-col gap-3">
+                    {renderNodeCard(activeCluster.institutions[0], Building2)}
+
+                    {hasTwoInstitutions && (
+                      <div className="flex items-center justify-center">
+                        <span className="inline-flex items-center gap-1.5 rounded-full border border-[#e2d3ff] bg-[#f8f4ff] px-3 py-0.5 text-[10px] font-bold text-[#551cb8]">
+                          <span className="h-1.5 w-1.5 rounded-full bg-[#7428ea]" />
+                          {activeCluster.bridgeLabel}
+                        </span>
+                      </div>
                     )}
+
+                    {hasTwoInstitutions &&
+                      renderNodeCard(activeCluster.institutions[1], Building2)}
                   </div>
 
-                  {/* Column 2: Shared Item */}
+                  {/* Column 2: Shared Item Convergence Hub */}
                   <div>
                     {renderNodeCard(activeCluster.entity, EntityIcon)}
                   </div>
@@ -718,11 +722,10 @@ export const CrossCheckSection: React.FC<CrossCheckSectionProps> = ({
                     key={c.id}
                     type="button"
                     onClick={() => handleSelectCluster(c.id)}
-                    className={`flex items-center justify-between gap-3 rounded-xl border p-3.5 text-left transition-all cursor-pointer ${
-                      isSelected
-                        ? 'border-[#7428ea] bg-white shadow-[0_6px_18px_rgba(116,40,234,0.12)]'
-                        : 'border-white/80 bg-white/80 hover:bg-white'
-                    }`}
+                    className={`flex items-center justify-between gap-3 rounded-xl border p-3.5 text-left transition-all cursor-pointer ${isSelected
+                      ? 'border-[#7428ea] bg-white shadow-[0_6px_18px_rgba(116,40,234,0.12)]'
+                      : 'border-white/80 bg-white/80 hover:bg-white'
+                      }`}
                   >
                     <div className="flex items-center gap-2.5 min-w-0">
                       <span
@@ -734,9 +737,8 @@ export const CrossCheckSection: React.FC<CrossCheckSectionProps> = ({
                       </p>
                     </div>
                     <ArrowRight
-                      className={`h-3.5 w-3.5 shrink-0 transition-transform ${
-                        isSelected ? 'text-[#7428ea] translate-x-0.5' : 'text-[#8b8299]'
-                      }`}
+                      className={`h-3.5 w-3.5 shrink-0 transition-transform ${isSelected ? 'text-[#7428ea] translate-x-0.5' : 'text-[#8b8299]'
+                        }`}
                     />
                   </button>
                 );
