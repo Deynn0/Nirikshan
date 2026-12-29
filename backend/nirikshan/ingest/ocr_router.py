@@ -40,9 +40,10 @@ except ImportError:
 _DEVANAGARI_RANGE_START = 0x0900
 _DEVANAGARI_RANGE_END = 0x097F
 
-_MODELS_DIR = settings.base_dir / "var" / "models"
+_MODELS_DIR = settings.models_dir
 _EN_REC_MODEL = _MODELS_DIR / "en_PP-OCRv3_rec.onnx"
 _HI_REC_MODEL = _MODELS_DIR / "hi_PP-OCRv3_rec.onnx"
+_HI_DICT = _MODELS_DIR / "hi_PP-OCRv3_dict.txt"
 _DET_MODEL = _MODELS_DIR / "ch_PP-OCRv3_det.onnx"
 
 # Singleton OCR engines (lazy initialized)
@@ -50,41 +51,59 @@ _ocr_en: Any | None = None
 _ocr_hi: Any | None = None
 
 
+def _build_engine(lang: str) -> Any | None:
+    """Validate local model files and initialize a RapidOCR engine for *lang*."""
+    if lang == "hi":
+        required = [_DET_MODEL, _HI_REC_MODEL, _HI_DICT]
+        kwargs: dict[str, Any] = {
+            "det_model_path": str(_DET_MODEL),
+            "rec_model_path": str(_HI_REC_MODEL),
+            "rec_keys_path": str(_HI_DICT),
+            # Disable Chinese/English orientation classifier for Devanagari:
+            # the shirorekha top bar can trigger false 180-degree flips.
+            "use_cls": False,
+        }
+        label = "Hindi"
+    else:
+        required = [_DET_MODEL, _EN_REC_MODEL]
+        kwargs = {
+            "det_model_path": str(_DET_MODEL),
+            "rec_model_path": str(_EN_REC_MODEL),
+        }
+        label = "English"
+
+    missing = [p for p in required if not (p.is_file() and p.stat().st_size > 0)]
+    if missing:
+        log.warning(
+            "Offline %s OCR engine unavailable; missing local model file(s): %s. "
+            "Run scripts/fetch_models.py to download them.",
+            label,
+            ", ".join(str(p) for p in missing),
+        )
+        return None
+
+    try:
+        return RapidOCR(**kwargs)
+    except Exception as exc:
+        log.warning("Failed to init %s OCR engine: %s", label, exc)
+        return None
+
+
 def _get_ocr_engine(lang: str) -> Any | None:
     """Return (and lazily create) an OCR engine for the given language."""
     global _ocr_en, _ocr_hi  # noqa: PLW0603
 
     if not _HAS_RAPIDOCR:
+        log.warning("rapidocr_onnxruntime is not installed; offline OCR is disabled.")
         return None
 
     if lang == "hi":
         if _ocr_hi is None:
-            rec_model = str(_HI_REC_MODEL) if _HI_REC_MODEL.exists() else None
-            det_model = str(_DET_MODEL) if _DET_MODEL.exists() else None
-            try:
-                kwargs: dict[str, Any] = {}
-                if rec_model:
-                    kwargs["rec_model_path"] = rec_model
-                if det_model:
-                    kwargs["det_model_path"] = det_model
-                _ocr_hi = RapidOCR(**kwargs)
-            except Exception as exc:
-                log.warning("Failed to init Hindi OCR engine: %s", exc)
-                return None
+            _ocr_hi = _build_engine("hi")
         return _ocr_hi
+
     if _ocr_en is None:
-        rec_model = str(_EN_REC_MODEL) if _EN_REC_MODEL.exists() else None
-        det_model = str(_DET_MODEL) if _DET_MODEL.exists() else None
-        try:
-            kwargs = {}
-            if rec_model:
-                kwargs["rec_model_path"] = rec_model
-            if det_model:
-                kwargs["det_model_path"] = det_model
-            _ocr_en = RapidOCR(**kwargs)
-        except Exception as exc:
-            log.warning("Failed to init English OCR engine: %s", exc)
-            return None
+        _ocr_en = _build_engine("en")
     return _ocr_en
 
 
