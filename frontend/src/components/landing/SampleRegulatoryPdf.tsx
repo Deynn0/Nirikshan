@@ -325,7 +325,7 @@ export const SampleRegulatoryPdf: React.FC<SampleRegulatoryPdfProps> = ({
                       </p>
                     )}
 
-                    {/* Expandable Live 2.3x Cropped PDF Slice + Check on Hover/Pin */}
+                    {/* Expandable Plain-English Check on Hover/Pin */}
                     <AnimatePresence initial={false}>
                       {showZoom && (
                         <motion.div
@@ -335,26 +335,11 @@ export const SampleRegulatoryPdf: React.FC<SampleRegulatoryPdfProps> = ({
                           transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
                           className="overflow-hidden"
                         >
-                          <div className="mt-2.5 pt-2.5 border-t border-[#efe9f5] space-y-2">
-                            {!isQrField && (
-                              <div className="relative h-12 w-full overflow-hidden rounded-lg border border-[#e3daec] bg-white">
-                                <div
-                                  className="h-full w-full"
-                                  style={{
-                                    backgroundImage: `url(${pageEntry.imagePath})`,
-                                    backgroundRepeat: 'no-repeat',
-                                    backgroundSize: '235% auto',
-                                    backgroundPosition: `${cropX}% ${cropY}%`,
-                                  }}
-                                />
-                                <span
-                                  style={{ backgroundColor: tone.accent }}
-                                  className="absolute bottom-1 left-1 inline-flex items-center gap-0.5 rounded px-1.5 py-0.5 font-mono text-[8px] font-bold text-white"
-                                >
-                                  <Sparkles className="h-2.5 w-2.5" />
-                                  2.3× LENS
-                                </span>
-                              </div>
+                          <div className="mt-2.5 pt-2.5 border-t border-[#efe9f5] space-y-1.5">
+                            {box.requirement && (
+                              <p className="text-[11px] leading-snug text-[#334155]">
+                                {box.requirement}
+                              </p>
                             )}
 
                             {box.validation && (

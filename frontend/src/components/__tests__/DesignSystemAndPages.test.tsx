@@ -91,7 +91,6 @@ describe('Nirikshan Design System & Pages', () => {
 
     // Institutions table
     expect(screen.getAllByText(/Apex Institute of Technology & Management/i)[0]).toBeInTheDocument();
-    expect(screen.getByText(/Linked Applications Graph/i)).toBeInTheDocument();
   });
 
   it('renders Application Detail page with 5 tabs and Proof Strength grid', () => {

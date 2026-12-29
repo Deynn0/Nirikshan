@@ -114,7 +114,6 @@ export const LandingPage: React.FC = () => {
       {navbar}
 
       <HeroStory
-        header={navbar}
         onOpenWorkflow={goToWorkspace}
         onHowItWorks={() => scrollToSection('how-it-works')}
       />

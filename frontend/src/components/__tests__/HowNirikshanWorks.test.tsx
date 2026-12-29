@@ -26,18 +26,18 @@ describe('HowNirikshanWorks one-step-at-a-time PDF walkthrough', () => {
       screen.getByAltText('Official AICTE Regulatory Dossier Page 1'),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole('heading', { name: /Maps every PDF word to exact coordinates/i }),
+      screen.getByRole('heading', { name: /Reads your PDF details/i }),
     ).toBeInTheDocument();
 
-    // Real extracted text from Page 1 of the PDF
-    expect(screen.getByText(/Document ID AICTE-APH-2024-2027-DOSSIER-01/i)).toBeInTheDocument();
+    // Easy plain-language examples on Page 1
+    expect(screen.getByText(/Example: File #2026-01/i)).toBeInTheDocument();
 
     // Confirm other steps are NOT displayed simultaneously
     expect(
-      screen.queryByRole('heading', { name: /Verifies digital signatures & issuer QR codes/i }),
+      screen.queryByRole('heading', { name: /Verifies signatures & QR/i }),
     ).not.toBeInTheDocument();
     expect(
-      screen.queryByRole('heading', { name: /Generates cited audit reports for officers/i }),
+      screen.queryByRole('heading', { name: /Builds officer summary/i }),
     ).not.toBeInTheDocument();
   });
 
@@ -54,7 +54,7 @@ describe('HowNirikshanWorks one-step-at-a-time PDF walkthrough', () => {
           screen.getByAltText('Official AICTE Regulatory Dossier Page 6'),
         ).toBeInTheDocument();
         expect(
-          screen.queryByRole('heading', { name: /Maps every PDF word to exact coordinates/i }),
+          screen.queryByRole('heading', { name: /Reads your PDF details/i }),
         ).not.toBeInTheDocument();
       },
       { timeout: 3000 },
@@ -62,7 +62,7 @@ describe('HowNirikshanWorks one-step-at-a-time PDF walkthrough', () => {
     expect(screen.getAllByText(/Verification QR Code/i).length).toBeGreaterThanOrEqual(1);
     expect(screen.getByAltText('Extracted Verification QR Code')).toBeInTheDocument();
 
-    // Navigate to Step 03 -> Page 2 (Eligibility Requirements)
+    // Navigate to Step 03 -> Page 2
     await user.click(screen.getByRole('button', { name: /Next step/i }));
     await waitFor(
       () => {
@@ -73,9 +73,9 @@ describe('HowNirikshanWorks one-step-at-a-time PDF walkthrough', () => {
       },
       { timeout: 3000 },
     );
-    expect(screen.getAllByText(/AICTE-LAND-AREA-002/i).length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText(/Campus Land Size \(2\.5\+ Acres\)/i).length).toBeGreaterThanOrEqual(1);
 
-    // Navigate to Step 05 -> Page 4 (Rules & Conditions)
+    // Navigate to Step 05 -> Page 4
     await user.click(screen.getByRole('tab', { name: /Step 05/i }));
     await waitFor(
       () => {
@@ -86,7 +86,7 @@ describe('HowNirikshanWorks one-step-at-a-time PDF walkthrough', () => {
       },
       { timeout: 3000 },
     );
-    expect(screen.getAllByText(/AICTE-INFRA-PLAN-001/i).length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText(/Approved Building Plan/i).length).toBeGreaterThanOrEqual(1);
 
     // Navigate to Step 06 -> Page 5 (Verification Process & Declaration)
     await user.click(screen.getByRole('button', { name: /Next step/i }));
@@ -107,15 +107,17 @@ describe('HowNirikshanWorks one-step-at-a-time PDF walkthrough', () => {
     render(<HowNirikshanWorks />);
 
     const boxButton = screen.getByRole('button', {
-      name: /Document ID: Document ID AICTE-APH-2024-2027-DOSSIER-01/i,
+      name: /File Number: Example: File #2026-01/i,
     });
     expect(boxButton).toHaveAttribute('aria-pressed', 'false');
 
     await user.click(boxButton);
     expect(boxButton).toHaveAttribute('aria-pressed', 'true');
-    expect(screen.getByText(/2\.3× LENS/i)).toBeInTheDocument();
     expect(
-      screen.getAllByText(/Regex & header consistency match against QR payload reference/i).length,
+      screen.getAllByText(/Unique file number printed on every page/i).length,
+    ).toBeGreaterThanOrEqual(1);
+    expect(
+      screen.getAllByText(/Checked automatically across every page/i).length,
     ).toBeGreaterThanOrEqual(1);
 
     // Clicking again unpins it

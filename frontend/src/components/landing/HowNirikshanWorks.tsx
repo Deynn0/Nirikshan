@@ -15,7 +15,6 @@ import {
   type WorkflowStepId,
 } from './howItWorksData';
 import { SampleRegulatoryPdf } from './SampleRegulatoryPdf';
-import { StepMotionGraphic } from './StepMotionGraphic';
 
 interface HowNirikshanWorksProps {
   activeStep?: WorkflowStepId;
@@ -365,7 +364,7 @@ export const HowNirikshanWorks: React.FC<HowNirikshanWorksProps> = ({
                 </div>
 
                 {/* Active Step Viewport (rolls up smoothly from bottom to top) */}
-                <div className="relative overflow-hidden py-1 min-h-[255px] sm:min-h-[275px]">
+                <div className="relative overflow-hidden py-1">
                   <AnimatePresence mode="popLayout" custom={direction} initial={false}>
                     <motion.div
                       key={currentStep.id}
@@ -395,14 +394,6 @@ export const HowNirikshanWorks: React.FC<HowNirikshanWorksProps> = ({
                       <p className="text-sm sm:text-[15px] leading-relaxed text-[#5c5468]">
                         {currentStep.summary}
                       </p>
-
-                      <div className="pt-1.5">
-                        <StepMotionGraphic
-                          stepId={currentStep.id}
-                          tone={tone}
-                          reducedMotion={reducedMotion}
-                        />
-                      </div>
                     </motion.div>
                   </AnimatePresence>
                 </div>

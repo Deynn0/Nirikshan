@@ -24,6 +24,8 @@ import {
 import { PillBadge } from '../../components/common/PillBadge';
 import { mockFindings, mockAuditTrail, ApplicationItem } from '../../data/mockScrutinyData';
 import { addAnalysedDocumentToReviewQueue, getAnalysedApplications } from '../../data/reviewQueueStore';
+import { RegulatoryRulesPage } from './RegulatoryRulesPage';
+import { AuditLogPage } from './AuditLogPage';
 
 // 1. Analyse a Document View
 export const AnalyseDocumentView: React.FC = () => {
@@ -33,6 +35,7 @@ export const AnalyseDocumentView: React.FC = () => {
   const [selectedFile, setSelectedFile] = useState<string | null>(null);
   const [dragActive, setDragActive] = useState(false);
   const [enrolledApp, setEnrolledApp] = useState<ApplicationItem | null>(null);
+  const [hasIssue, setHasIssue] = useState(false);
 
   useEffect(() => {
     // If there is already an analysed app in storage, restore it
@@ -46,19 +49,20 @@ export const AnalyseDocumentView: React.FC = () => {
     setSelectedFile(filename);
     setAnalyzing(true);
     setAnalyzed(false);
+    const isTampered = filename.toLowerCase().includes('builtup') || filename.toLowerCase().includes('sample');
+    setHasIssue(isTampered);
     setTimeout(() => {
       setAnalyzing(false);
       setAnalyzed(true);
 
-      // Automatically enroll document and forensic findings into the Review Queue
-      const isTampered = filename.toLowerCase().includes('builtup') || filename.toLowerCase().includes('sample');
+      // Automatically enroll document and findings into the Review Queue
       const enrolled = addAnalysedDocumentToReviewQueue({
         filename,
         isTampered,
         sha256: '4d83e2f1839a829104ebc7612c77d9401bf5199859f14ba6',
-        tamperDetail: isTampered ? 'Incremental append detected at byte 0x004F8A20.' : undefined,
-        signatureDetail: 'Issued by eMudhra CA for Architect R. K. Joshi.',
-        trustLadder: isTampered ? 'E4 (Downgraded to E1)' : 'E4 Digilocker Validated',
+        tamperDetail: isTampered ? 'Changes detected after the document was signed.' : undefined,
+        signatureDetail: 'Signed by Architect R. K. Joshi.',
+        trustLadder: isTampered ? 'Needs Manual Review' : 'Verified',
       });
       setEnrolledApp(enrolled.app);
     }, 1800);
@@ -94,14 +98,11 @@ export const AnalyseDocumentView: React.FC = () => {
   return (
     <div className="space-y-6">
       <div>
-        <span className="text-[11px] font-semibold uppercase tracking-wider text-stone-400">
-          Tools · Document Forensics
-        </span>
-        <h2 className="text-2xl font-bold text-stone-900 dark:text-white mt-0.5">
-          Analyse a Document
+        <h2 className="text-2xl font-bold text-stone-900 dark:text-white">
+          Check a Document
         </h2>
-        <p className="text-xs text-stone-500 mt-1">
-          Upload certificates, land deeds, or statutory rosters for instant PDF stream forensic parsing, OCR glyph verification, and trust ladder assignment.
+        <p className="text-sm text-stone-500 dark:text-slate-400 mt-1">
+          Upload a document to check if it is original and ready for review.
         </p>
       </div>
 
@@ -129,38 +130,42 @@ export const AnalyseDocumentView: React.FC = () => {
           <Upload className="w-7 h-7" />
         </div>
         <h3 className="font-bold text-base text-stone-900 dark:text-white">
-          {dragActive ? 'Release to Analyse' : 'Drop PDF Document Here for Forensics'}
+          {dragActive ? 'Drop file to check' : 'Drop your PDF or image here'}
         </h3>
         <p className="text-xs text-stone-500 max-w-md mx-auto mt-1">
-          Supports scanned land deeds, architect carpet area certificates, and digitally signed PDF portfolios up to 50 MB.
-          <span className="block mt-1 text-purple-500 font-medium">Or click to browse files</span>
+          Supports PDF, PNG, or JPG files up to 50 MB.
+          <span className="block mt-1 text-purple-600 dark:text-purple-400 font-medium">
+            Click to choose a file
+          </span>
         </p>
 
         <div className="mt-6 flex flex-wrap justify-center gap-2" onClick={(e) => e.stopPropagation()}>
           <button
+            type="button"
             onClick={() => handleStartAnalysis('Architect_Builtup_Area_Certificate.pdf')}
-            className="px-4 py-2 rounded-xl bg-purple-50 dark:bg-purple-950/40 hover:bg-purple-100 text-purple-700 dark:text-purple-300 text-xs font-semibold border border-purple-200 dark:border-purple-800"
+            className="px-4 py-2 rounded-xl bg-purple-50 dark:bg-purple-950/40 hover:bg-purple-100 text-purple-700 dark:text-purple-300 text-xs font-semibold border border-purple-200 dark:border-purple-800 cursor-pointer"
           >
-            Load Sample: Architect_Builtup_Certificate.pdf
+            Try Sample: Building Certificate
           </button>
           <button
+            type="button"
             onClick={() => handleStartAnalysis('SubRegistrar_Lease_Deed_Pune.pdf')}
-            className="px-4 py-2 rounded-xl bg-stone-100 dark:bg-slate-800 hover:bg-stone-200 text-stone-700 dark:text-slate-300 text-xs font-semibold"
+            className="px-4 py-2 rounded-xl bg-stone-100 dark:bg-slate-800 hover:bg-stone-200 text-stone-700 dark:text-slate-300 text-xs font-semibold cursor-pointer"
           >
-            Load Sample: SubRegistrar_Lease_Deed.pdf
+            Try Sample: Land Lease
           </button>
         </div>
       </div>
 
       {/* Analysis Progress */}
       {analyzing && (
-        <div className="surface-card bg-white dark:bg-slate-900 border border-purple-200 dark:border-purple-800 rounded-xl p-6 text-center space-y-3">
+        <div className="surface-card bg-white dark:bg-slate-900 border border-purple-200 dark:border-purple-800 rounded-xl p-6 text-center space-y-2">
           <RotateCw className="w-8 h-8 text-purple-600 animate-spin mx-auto" />
           <h4 className="font-bold text-sm text-stone-900 dark:text-white">
-            Running 4-Tier Forensic Pipeline on {selectedFile}...
+            Checking {selectedFile}...
           </h4>
           <p className="text-xs text-stone-500">
-            Parsing PDF xref tables → Checking digital signature timestamps → Evaluating OCR font stream glyph substitution
+            Reading pages and verifying document details.
           </p>
         </div>
       )}
@@ -168,20 +173,17 @@ export const AnalyseDocumentView: React.FC = () => {
       {/* Analysis Results */}
       {analyzed && (
         <div className="surface-card bg-white dark:bg-slate-900 border border-stone-200 dark:border-slate-800 rounded-xl p-6 shadow-soft space-y-5 animate-in fade-in duration-200">
-          <div className="flex items-center justify-between pb-3 border-b border-stone-200 dark:border-slate-800">
-            <div>
-              <span className="font-mono text-xs font-bold text-stone-900 dark:text-white">
-                {selectedFile}
-              </span>
-              <p className="text-[11px] text-stone-400 font-mono">
-                SHA-256: 4d83e2f1839a829104ebc7612c77d9401bf5199859f14ba6
-              </p>
-            </div>
+          <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-stone-200 dark:border-slate-800">
+            <span className="text-sm font-semibold text-stone-900 dark:text-white">
+              {selectedFile}
+            </span>
             <div className="flex items-center gap-2">
               <PillBadge variant="verified" size="sm">
-                In Review Queue
+                Added to Review Queue
               </PillBadge>
-              <PillBadge variant="critical">Forensic Alert Triggered</PillBadge>
+              <PillBadge variant={hasIssue ? 'critical' : 'verified'} size="sm">
+                {hasIssue ? 'Needs Attention' : 'Looks Good'}
+              </PillBadge>
             </div>
           </div>
 
@@ -194,64 +196,88 @@ export const AnalyseDocumentView: React.FC = () => {
               <div>
                 <div className="flex items-center gap-2">
                   <span className="text-xs font-bold text-stone-900 dark:text-white">
-                    Document Enrolled in Review Queue
+                    Document Added to Review Queue
                   </span>
-                  <span className="px-1.5 py-0.5 rounded text-[10px] font-mono bg-purple-100 dark:bg-purple-900/60 text-purple-700 dark:text-purple-300 font-semibold">
-                    {enrolledApp?.id || 'APP-2026-REV-4D83E2F1'}
-                  </span>
+                  {enrolledApp?.id && (
+                    <span className="px-1.5 py-0.5 rounded text-[10px] bg-purple-100 dark:bg-purple-900/60 text-purple-700 dark:text-purple-300 font-semibold">
+                      {enrolledApp.id}
+                    </span>
+                  )}
                 </div>
-                <p className="text-[11px] text-stone-500 mt-0.5">
-                  High-risk forensic anomaly flagged. This dossier is now queued for Committee Scrutiny.
+                <p className="text-xs text-stone-500 mt-0.5">
+                  {hasIssue
+                    ? 'Possible changes were found. Ready for an officer to review.'
+                    : 'Document passed basic checks and is ready for review.'}
                 </p>
               </div>
             </div>
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() => navigate('/workspace/queue')}
-                className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#6D28D9] hover:bg-[#5B21B6] text-white text-xs font-semibold shadow-xs transition-all"
-              >
-                <Inbox className="w-3.5 h-3.5" />
-                <span>Go to Review Queue</span>
-                <ArrowRight className="w-3.5 h-3.5" />
-              </button>
-            </div>
+            <button
+              type="button"
+              onClick={() => navigate('/workspace/queue')}
+              className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#6D28D9] hover:bg-[#5B21B6] text-white text-xs font-semibold shadow-xs transition-all cursor-pointer"
+            >
+              <Inbox className="w-3.5 h-3.5" />
+              <span>Go to Review Queue</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </button>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            <div className="p-4 rounded-xl bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-900">
-              <span className="text-[10px] uppercase font-bold text-rose-700 dark:text-rose-400 block">
-                PDF Stream Integrity
+            <div
+              className={`p-4 rounded-xl border ${
+                hasIssue
+                  ? 'bg-rose-50 dark:bg-rose-950/30 border-rose-200 dark:border-rose-900'
+                  : 'bg-emerald-50 dark:bg-emerald-950/30 border-emerald-200 dark:border-emerald-900'
+              }`}
+            >
+              <span
+                className={`text-xs font-semibold block ${
+                  hasIssue ? 'text-rose-700 dark:text-rose-400' : 'text-emerald-700 dark:text-emerald-400'
+                }`}
+              >
+                File Check
               </span>
-              <strong className="text-rose-900 dark:text-rose-200 text-sm">
-                MODIFIED POST-SIGN
+              <strong
+                className={`text-sm ${
+                  hasIssue ? 'text-rose-900 dark:text-rose-200' : 'text-emerald-900 dark:text-emerald-200'
+                }`}
+              >
+                {hasIssue ? 'Edited After Signing' : 'Original File'}
               </strong>
-              <p className="text-[11px] text-rose-700 dark:text-rose-300 mt-1">
-                Incremental append detected at byte 0x004F8A20.
+              <p
+                className={`text-xs mt-1 ${
+                  hasIssue ? 'text-rose-700 dark:text-rose-300' : 'text-emerald-700 dark:text-emerald-300'
+                }`}
+              >
+                {hasIssue
+                  ? 'Changes were made after the document was signed.'
+                  : 'No edits found after signing.'}
               </p>
             </div>
 
             <div className="p-4 rounded-xl bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-900">
-              <span className="text-[10px] uppercase font-bold text-emerald-700 dark:text-emerald-400 block">
+              <span className="text-xs font-semibold text-emerald-700 dark:text-emerald-400 block">
                 Digital Signature
               </span>
               <strong className="text-emerald-900 dark:text-emerald-200 text-sm">
-                PKCS#7 VALID
+                Valid Signature
               </strong>
-              <p className="text-[11px] text-emerald-700 dark:text-emerald-300 mt-1">
-                Issued by eMudhra CA for Architect R. K. Joshi.
+              <p className="text-xs text-emerald-700 dark:text-emerald-300 mt-1">
+                Signed by Architect R. K. Joshi.
               </p>
             </div>
 
             <div className="p-4 rounded-xl bg-purple-50 dark:bg-purple-950/30 border border-purple-200 dark:border-purple-900">
-              <span className="text-[10px] uppercase font-bold text-purple-700 dark:text-purple-400 block">
-                Trust Ladder Level
+              <span className="text-xs font-semibold text-purple-700 dark:text-purple-400 block">
+                Review Status
               </span>
               <strong className="text-purple-900 dark:text-purple-200 text-sm">
-                E4 (Downgraded to E1)
+                {hasIssue ? 'Needs Officer Check' : 'Verified'}
               </strong>
-              <p className="text-[11px] text-purple-700 dark:text-purple-300 mt-1">
-                Tampered layer invalidates cryptographic weight.
+              <p className="text-xs text-purple-700 dark:text-purple-300 mt-1">
+                {hasIssue
+                  ? 'An officer needs to check the edited section.'
+                  : 'Document passed all basic checks.'}
               </p>
             </div>
           </div>
@@ -266,57 +292,54 @@ export const IntegrityView: React.FC = () => {
   return (
     <div className="space-y-6">
       <div>
-        <span className="text-[11px] font-semibold uppercase tracking-wider text-stone-400">
-          Tools · Cross-Institutional Collusion Detector
-        </span>
-        <h2 className="text-2xl font-bold text-stone-900 dark:text-white mt-0.5">
-          Integrity & Network Graph
+        <h2 className="text-2xl font-bold text-stone-900 dark:text-white">
+          Shared Records Check
         </h2>
-        <p className="text-xs text-stone-500 mt-1">
-          Detect shell institutions, shared trustee syndicates, and duplicate ghost faculty shared across multiple regional directorates.
+        <p className="text-sm text-stone-500 dark:text-slate-400 mt-1">
+          Spot teachers, addresses, or trustees listed at more than one college.
         </p>
       </div>
 
-      <div className="surface-card bg-white dark:bg-slate-900 border border-stone-200 dark:border-slate-800 rounded-xl p-6 shadow-soft space-y-6">
-        <div className="flex items-center justify-between pb-3 border-b border-stone-200 dark:border-slate-800">
+      <div className="surface-card bg-white dark:bg-slate-900 border border-stone-200 dark:border-slate-800 rounded-xl p-6 shadow-soft space-y-5">
+        <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-stone-200 dark:border-slate-800">
           <div>
             <h4 className="font-bold text-sm text-stone-900 dark:text-white">
-              Syndicate Detection Cluster: Vidya Vikas Trust (WRO-MH-09)
+              Vidya Vikas Trust
             </h4>
             <p className="text-xs text-stone-500">
-              Connected across 4 sister colleges with 7 overlapping trustee directors and 3 shared faculty
+              4 colleges connected · 3 shared teachers found
             </p>
           </div>
-          <PillBadge variant="critical">Critical Risk</PillBadge>
+          <PillBadge variant="critical" size="sm">High Priority</PillBadge>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div className="p-4 rounded-xl border border-stone-200 dark:border-slate-800 bg-stone-50 dark:bg-slate-800/40 space-y-2 text-xs">
             <span className="font-bold text-stone-900 dark:text-white block">
-              Flagged Ghost Faculty Cluster
+              Teachers Listed at Multiple Colleges
             </span>
             <ul className="space-y-1.5 text-stone-600 dark:text-slate-300">
               <li className="flex items-center gap-2">
-                <span className="w-1.5 h-1.5 rounded-full bg-rose-500" />
-                <span>Dr. V. R. Patil — Listed at Apex Pune & Apex Solapur concurrently</span>
+                <span className="w-1.5 h-1.5 rounded-full bg-rose-500 shrink-0" />
+                <span>Dr. V. R. Patil — Listed at Apex Pune and Apex Solapur</span>
               </li>
               <li className="flex items-center gap-2">
-                <span className="w-1.5 h-1.5 rounded-full bg-rose-500" />
-                <span>Prof. S. N. Kulkarni — Matched identical EPF account in Nashik</span>
+                <span className="w-1.5 h-1.5 rounded-full bg-rose-500 shrink-0" />
+                <span>Prof. S. N. Kulkarni — Listed at two colleges in Nashik</span>
               </li>
               <li className="flex items-center gap-2">
-                <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
-                <span>Dr. M. G. Joshi — Research guide credentials shared across 3 polytechnics</span>
+                <span className="w-1.5 h-1.5 rounded-full bg-amber-500 shrink-0" />
+                <span>Dr. M. G. Joshi — Listed across 3 colleges</span>
               </li>
             </ul>
           </div>
 
           <div className="p-4 rounded-xl border border-stone-200 dark:border-slate-800 bg-stone-50 dark:bg-slate-800/40 space-y-2 text-xs">
             <span className="font-bold text-stone-900 dark:text-white block">
-              Registered Address Collusion
+              Same Land Address Used Twice
             </span>
-            <p className="text-stone-600 dark:text-slate-300">
-              Survey Plot 42/1A is declared simultaneously by both Apex Institute of Technology and Trinity Polytechnic Institute, leading to double-counting of required 9.61 contiguous acres.
+            <p className="text-stone-600 dark:text-slate-300 leading-relaxed">
+              Plot 42/1A is listed by both Apex Institute of Technology and Trinity Polytechnic Institute.
             </p>
           </div>
         </div>
@@ -411,128 +434,12 @@ export const IssuerSimulatorView: React.FC = () => {
 
 // 4. Rules View
 export const RulesView: React.FC = () => {
-  return (
-    <div className="space-y-6">
-      <div>
-        <span className="text-[11px] font-semibold uppercase tracking-wider text-stone-400">
-          Governance · Statutory Knowledge Base
-        </span>
-        <h2 className="text-2xl font-bold text-stone-900 dark:text-white mt-0.5">
-          Scrutiny Rules Catalog
-        </h2>
-        <p className="text-xs text-stone-500 mt-1">
-          Active AICTE Approval Process Handbook (APH 2026–27) rules, algorithmic thresholds, and severity penalty weights.
-        </p>
-      </div>
-
-      <div className="surface-card bg-white dark:bg-slate-900 border border-stone-200 dark:border-slate-800 rounded-xl shadow-soft overflow-hidden">
-        <table className="w-full text-left text-xs">
-          <thead className="bg-stone-50 dark:bg-slate-800/80 text-[10px] uppercase font-semibold text-stone-400 border-b border-stone-200 dark:border-slate-800">
-            <tr>
-              <th className="px-4 py-3">Rule ID</th>
-              <th className="px-4 py-3">Title & Statute</th>
-              <th className="px-4 py-3">Threshold / Formula</th>
-              <th className="px-4 py-3">Severity</th>
-              <th className="px-4 py-3 text-right">Status</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-stone-100 dark:divide-slate-800">
-            <tr>
-              <td className="px-4 py-3 font-mono font-bold text-purple-700">RULE-LND-02</td>
-              <td className="px-4 py-3">
-                <span className="font-semibold text-stone-900 dark:text-white block">
-                  Minimum 30-Year Registered Land Lease
-                </span>
-                <span className="text-[11px] text-stone-500">AICTE APH Appendix 4, Cl 4.1.2</span>
-              </td>
-              <td className="px-4 py-3 font-mono text-[11px]">
-                lease_remaining_years &gt;= 30.0
-              </td>
-              <td className="px-4 py-3"><PillBadge variant="critical">Critical</PillBadge></td>
-              <td className="px-4 py-3 text-right text-emerald-600 font-semibold">Active</td>
-            </tr>
-            <tr>
-              <td className="px-4 py-3 font-mono font-bold text-purple-700">RULE-FAC-15</td>
-              <td className="px-4 py-3">
-                <span className="font-semibold text-stone-900 dark:text-white block">
-                  Cross-Institution Faculty Deduplication
-                </span>
-                <span className="text-[11px] text-stone-500">Gazette Anti-Ghost Faculty Norm</span>
-              </td>
-              <td className="px-4 py-3 font-mono text-[11px]">
-                duplicate_aadhaar_hash_count == 0
-              </td>
-              <td className="px-4 py-3"><PillBadge variant="critical">Critical</PillBadge></td>
-              <td className="px-4 py-3 text-right text-emerald-600 font-semibold">Active</td>
-            </tr>
-            <tr>
-              <td className="px-4 py-3 font-mono font-bold text-purple-700">RULE-SEC-04</td>
-              <td className="px-4 py-3">
-                <span className="font-semibold text-stone-900 dark:text-white block">
-                  PDF Incremental Stream Alteration Detection
-                </span>
-                <span className="text-[11px] text-stone-500">IT Act 2000 Section 65B Forensics</span>
-              </td>
-              <td className="px-4 py-3 font-mono text-[11px]">
-                xref_append_post_signature == False
-              </td>
-              <td className="px-4 py-3"><PillBadge variant="critical">Critical</PillBadge></td>
-              <td className="px-4 py-3 text-right text-emerald-600 font-semibold">Active</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-    </div>
-  );
+  return <RegulatoryRulesPage />;
 };
 
 // 5. Audit Log View
 export const AuditLogView: React.FC = () => {
-  return (
-    <div className="space-y-6">
-      <div>
-        <span className="text-[11px] font-semibold uppercase tracking-wider text-stone-400">
-          Governance · Immutable Ledger
-        </span>
-        <h2 className="text-2xl font-bold text-stone-900 dark:text-white mt-0.5">
-          Global Scrutiny Audit Log
-        </h2>
-        <p className="text-xs text-stone-500 mt-1">
-          Cryptographically notarized transactions, Merkle leaf commitments, and regulatory officer annotations.
-        </p>
-      </div>
-
-      <div className="surface-card bg-white dark:bg-slate-900 border border-stone-200 dark:border-slate-800 rounded-xl shadow-soft overflow-hidden">
-        <table className="w-full text-left text-xs">
-          <thead className="bg-stone-50 dark:bg-slate-800/80 text-[10px] uppercase font-semibold text-stone-400 border-b border-stone-200 dark:border-slate-800">
-            <tr>
-              <th className="px-4 py-3">Tx Hash & Time</th>
-              <th className="px-4 py-3">Actor</th>
-              <th className="px-4 py-3">Action</th>
-              <th className="px-4 py-3 text-right">Integrity</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-stone-100 dark:divide-slate-800">
-            {mockAuditTrail.map((tx) => (
-              <tr key={tx.id} className="hover:bg-stone-50 dark:hover:bg-slate-800/40">
-                <td className="px-4 py-3.5">
-                  <span className="font-mono font-bold text-stone-900 dark:text-white block">
-                    {tx.id}
-                  </span>
-                  <span className="text-[11px] text-stone-400 font-mono">{tx.timestamp}</span>
-                </td>
-                <td className="px-4 py-3.5 font-medium">{tx.actor}</td>
-                <td className="px-4 py-3.5 text-stone-600 dark:text-slate-300">{tx.action}</td>
-                <td className="px-4 py-3.5 text-right">
-                  <PillBadge variant="verified" size="sm">Sealed</PillBadge>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </div>
-  );
+  return <AuditLogPage />;
 };
 
 // 6. Platform View

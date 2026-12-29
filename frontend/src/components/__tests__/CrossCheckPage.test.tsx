@@ -48,17 +48,17 @@ describe('CrossCheckSection in Landing Scroll', () => {
     renderWithProviders(<CrossCheckSection />);
 
     expect(
-      screen.getAllByText(/Concurrent Full-Time Faculty Overlap/i).length,
+      screen.getAllByText(/Same Faculty at 2 Campuses/i).length,
     ).toBeGreaterThanOrEqual(1);
-    expect(screen.getByText(/Apex Institute of Technology & Management/i)).toBeInTheDocument();
+    expect(screen.getByText(/Apex Institute/i)).toBeInTheDocument();
 
     await user.click(screen.getByRole('tab', { name: /Shared NOC/i }));
     await waitFor(() => {
       expect(
-        screen.getAllByText(/Shared Fire Safety NOC Serial Number/i).length,
+        screen.getAllByText(/Same Fire NOC Used Twice/i).length,
       ).toBeGreaterThanOrEqual(1);
+      expect(screen.getByText(/Trinity Poly/i)).toBeInTheDocument();
     });
-    expect(screen.getByText(/Trinity Polytechnic Institute/i)).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: /Run Live Hash Check/i }));
     await waitFor(() => {
