@@ -10,19 +10,22 @@ export function SiteFooter({ className = "" }: { className?: string }) {
           <ShieldCheck className="size-4 text-brand-600" aria-hidden />
           <span className="font-medium text-slate-700">Nirikshan Regulatory Verification Platform</span>
         </div>
-        <div className="flex flex-wrap items-center gap-4 text-slate-600">
-          <Link to="/" className="hover:text-slate-900 transition-colors">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <Link
+            to="/"
+            className="rounded-full border border-[#d6c2ff] bg-white px-3.5 py-1.5 text-xs font-semibold text-[#551cb8] hover:bg-[#7428ea] hover:text-white hover:border-[#7428ea] shadow-xs transition-all"
+          >
             Overview
           </Link>
           <a
             href="https://www.aicte-india.org"
             target="_blank"
             rel="noreferrer"
-            className="hover:text-slate-900 transition-colors"
+            className="rounded-full bg-[#7428ea] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-[#5d1fc2] shadow-xs transition-all"
           >
-            AICTE India
+            AICTE India →
           </a>
-          <span>&copy; {new Date().getFullYear()} Regulatory Scrutiny Cell</span>
+          <span className="text-slate-600 ml-1">&copy; {new Date().getFullYear()} Regulatory Scrutiny Cell</span>
         </div>
       </div>
     </footer>

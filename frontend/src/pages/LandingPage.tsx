@@ -1,5 +1,6 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { useReducedMotion } from 'motion/react';
 import { homePath, useSession } from '../auth/session';
 import {
   Users,
@@ -10,7 +11,47 @@ import {
 import { HeroStory } from '../components/landing/HeroStory';
 import { HowNirikshanWorks } from '../components/landing/HowNirikshanWorks';
 import { CrossCheckSection } from '../components/landing/CrossCheckSection';
+import { WorkspacesOverviewSection } from '../components/landing/WorkspacesOverviewSection';
 import type { WorkflowStepId } from '../components/landing/howItWorksData';
+
+const CountUpValue: React.FC<{
+  target: number;
+  decimals?: number;
+  active: boolean;
+}> = ({ target, decimals = 0, active }) => {
+  const reducedMotion = !!useReducedMotion();
+  const [value, setValue] = useState<number>(() =>
+    reducedMotion || typeof IntersectionObserver === 'undefined' ? target : 0,
+  );
+
+  useEffect(() => {
+    if (!active || reducedMotion || typeof IntersectionObserver === 'undefined') {
+      setValue(target);
+      return;
+    }
+
+    let rafId = 0;
+    const duration = 1100;
+    const start = performance.now();
+
+    const tick = (now: number) => {
+      const elapsed = now - start;
+      const t = Math.min(elapsed / duration, 1);
+      const eased = 1 - Math.pow(1 - t, 3);
+      setValue(target * eased);
+      if (t < 1) {
+        rafId = window.requestAnimationFrame(tick);
+      } else {
+        setValue(target);
+      }
+    };
+
+    rafId = window.requestAnimationFrame(tick);
+    return () => window.cancelAnimationFrame(rafId);
+  }, [active, target, reducedMotion]);
+
+  return <>{decimals > 0 ? value.toFixed(decimals) : Math.round(value)}</>;
+};
 
 export const LandingPage: React.FC = () => {
   const navigate = useNavigate();
@@ -18,8 +59,29 @@ export const LandingPage: React.FC = () => {
   const session = useSession();
   const [workflowStep, setWorkflowStep] = useState<WorkflowStepId>(1);
   const [scrollNonce, setScrollNonce] = useState(0);
+  const [resultsVisible, setResultsVisible] = useState(false);
+  const resultsRef = useRef<HTMLElement | null>(null);
   // Only treat as authenticated when a valid session has been confirmed
   const isAuthenticated = session.isSuccess && !!session.data?.user?.role;
+
+  useEffect(() => {
+    const el = resultsRef.current;
+    if (!el || typeof IntersectionObserver === 'undefined') {
+      setResultsVisible(true);
+      return;
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          setResultsVisible(true);
+          observer.disconnect();
+        }
+      },
+      { threshold: 0.25 },
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
 
   const goToWorkspace = () => {
     navigate(isAuthenticated ? homePath(session.data?.user?.role) : '/login');
@@ -84,10 +146,10 @@ export const LandingPage: React.FC = () => {
             Cross-check
           </button>
           <button
-            onClick={() => jumpToWorkflowStep(5)}
+            onClick={() => scrollToSection('workspaces')}
             className="hover:text-[#7B24E7] transition-colors cursor-pointer"
           >
-            Trust ladder
+            Workspaces
           </button>
           <button
             onClick={() => scrollToSection('results')}
@@ -118,8 +180,25 @@ export const LandingPage: React.FC = () => {
         onHowItWorks={() => scrollToSection('how-it-works')}
       />
 
-      {/* 4. Stat Cards Section (Below the Hero) */}
-      <section id="results" className="scroll-mt-20 py-14 sm:py-16 max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 w-full">
+      {/* Interactive 6-Step "How Nirikshan Works" Workflow */}
+      <HowNirikshanWorks
+        activeStep={workflowStep}
+        scrollNonce={scrollNonce}
+        onStepChange={setWorkflowStep}
+      />
+
+      {/* 6. Scrollable Cross-Check Entity Deduplication Section */}
+      <CrossCheckSection onInspectWorkspace={goToWorkspace} />
+
+      {/* 7. Workspaces Overview Section (For Colleges & Review Officers) */}
+      <WorkspacesOverviewSection onOpenWorkspace={goToWorkspace} />
+
+      {/* 8. Results Stat Cards Section (Last Section) */}
+      <section
+        id="results"
+        ref={resultsRef}
+        className="scroll-mt-24 py-14 sm:py-16 max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 w-full"
+      >
         <div className="text-center mb-10">
           <span className="text-xs font-semibold uppercase tracking-wider text-stone-400">
             Measurable Regulatory Integrity
@@ -137,7 +216,7 @@ export const LandingPage: React.FC = () => {
                 <Users className="w-5 h-5" />
               </div>
               <div className="text-3xl sm:text-4xl font-extrabold text-stone-900 tracking-tight">
-                330 teachers
+                <CountUpValue target={330} active={resultsVisible} /> teachers
               </div>
               <p className="mt-2 text-xs text-stone-600 leading-relaxed">
                 Cross-verified against EPF & state university rolls; eliminated duplicate ghost
@@ -164,7 +243,7 @@ export const LandingPage: React.FC = () => {
                 <Building2 className="w-5 h-5" />
               </div>
               <div className="text-3xl sm:text-4xl font-extrabold text-stone-900 tracking-tight">
-                7 colleges
+                <CountUpValue target={7} active={resultsVisible} /> colleges
               </div>
               <p className="mt-2 text-xs text-stone-600 leading-relaxed">
                 Flagged across concurrent NOC applications in 3 districts sharing identical
@@ -191,7 +270,7 @@ export const LandingPage: React.FC = () => {
                 <MapPin className="w-5 h-5" />
               </div>
               <div className="text-3xl sm:text-4xl font-extrabold text-stone-900 tracking-tight">
-                9.61 acres
+                <CountUpValue target={9.61} decimals={2} active={resultsVisible} /> acres
               </div>
               <p className="mt-2 text-xs text-stone-600 leading-relaxed">
                 Digital land deed survey geometry reconciled with GIS revenue cadastre parcel
@@ -213,31 +292,55 @@ export const LandingPage: React.FC = () => {
         </div>
       </section>
 
-      {/* 5. Interactive 6-Step "How Nirikshan Works" Workflow */}
-      <HowNirikshanWorks
-        activeStep={workflowStep}
-        scrollNonce={scrollNonce}
-        onStepChange={setWorkflowStep}
-      />
-
-      {/* 6. Scrollable Cross-Check Entity Deduplication Section */}
-      <CrossCheckSection onInspectWorkspace={goToWorkspace} />
-
-      {/* Mandatory Footer Disclaimer */}
-      <footer className="border-t border-[#DCE6F2] bg-[#F4F7FB] py-6 px-4 text-slate-600">
-        <div className="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-600">
-          <div className="flex items-center gap-2">
-            <span className="w-2 h-2 rounded-full bg-emerald-500" />
-            <span className="text-slate-700 font-medium">Nirikshan Statutory Verification Platform · WRO Pune</span>
+      {/* Footer with Bright Clickable Buttons */}
+      <footer className="border-t border-[#e6deec] bg-white py-8 px-4 sm:px-6 text-slate-700">
+        <div className="max-w-6xl mx-auto flex flex-col md:flex-row items-center justify-between gap-5">
+          <div className="flex flex-col sm:flex-row items-center gap-2.5 text-center sm:text-left">
+            <span className="inline-flex items-center gap-2 font-bold text-sm text-[#1c1622]">
+              <span className="w-2.5 h-2.5 rounded-full bg-emerald-500" />
+              Nirikshan
+            </span>
+            <span className="text-xs text-[#5c5468]">
+              Decision support only · Findings are preliminary indicators for review.
+            </span>
           </div>
-          <p className="text-center font-medium text-slate-700">
-            Decision support only. Findings are preliminary indicators for review.
-          </p>
-          <div className="flex items-center gap-4 text-[11px] text-slate-600">
-            <Link to={isAuthenticated ? '/workspace' : '/login'} className="text-[#7B24E7] font-semibold hover:underline">
-              Enter Workspace
-            </Link>
-            <span>v2.4.0-audit</span>
+
+          <div className="flex flex-wrap items-center justify-center gap-2.5">
+            <button
+              type="button"
+              onClick={() => jumpToWorkflowStep(1)}
+              className="rounded-full border border-[#d6c2ff] bg-[#f8f4ff] px-4 py-2 text-xs font-semibold text-[#551cb8] hover:bg-[#7B24E7] hover:text-white hover:border-[#7B24E7] shadow-xs transition-all cursor-pointer"
+            >
+              How it works
+            </button>
+            <button
+              type="button"
+              onClick={() => scrollToSection('cross-check')}
+              className="rounded-full border border-[#d6c2ff] bg-[#f8f4ff] px-4 py-2 text-xs font-semibold text-[#551cb8] hover:bg-[#7B24E7] hover:text-white hover:border-[#7B24E7] shadow-xs transition-all cursor-pointer"
+            >
+              Cross-check
+            </button>
+            <button
+              type="button"
+              onClick={() => scrollToSection('workspaces')}
+              className="rounded-full border border-[#d6c2ff] bg-[#f8f4ff] px-4 py-2 text-xs font-semibold text-[#551cb8] hover:bg-[#7B24E7] hover:text-white hover:border-[#7B24E7] shadow-xs transition-all cursor-pointer"
+            >
+              Workspaces
+            </button>
+            <button
+              type="button"
+              onClick={() => scrollToSection('results')}
+              className="rounded-full border border-[#d6c2ff] bg-[#f8f4ff] px-4 py-2 text-xs font-semibold text-[#551cb8] hover:bg-[#7B24E7] hover:text-white hover:border-[#7B24E7] shadow-xs transition-all cursor-pointer"
+            >
+              Results
+            </button>
+            <button
+              type="button"
+              onClick={goToWorkspace}
+              className="rounded-full bg-[#7B24E7] hover:bg-[#6A1BD6] px-5 py-2 text-xs font-semibold text-white shadow-[0_2px_12px_rgba(123,36,231,0.35)] hover:shadow-[0_4px_16px_rgba(123,36,231,0.45)] transition-all cursor-pointer"
+            >
+              Enter Workspace →
+            </button>
           </div>
         </div>
       </footer>

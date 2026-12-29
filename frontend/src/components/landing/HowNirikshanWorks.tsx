@@ -199,10 +199,6 @@ export const HowNirikshanWorks: React.FC<HowNirikshanWorksProps> = ({
         backgroundColor: '#fbf8f5',
       }}
     >
-      {/* Anchor targets preserved for landing navbar links */}
-      <span id="cross-check" className="sr-only" aria-hidden="true" />
-      <span id="trust-ladder" className="sr-only" aria-hidden="true" />
-
       {/* Sticky Viewport Stage */}
       <div
         className={`${
